@@ -32,7 +32,7 @@ real one, ours; all of it was run in an emulator.
 | ID | Feature | ISLA's build | disk0rd | On a KordBot |
 |---|---|---|---|---|
 | A1 | SysEx files sent from the card | no | sends a `.SYX` file from the card's `SYX` folder to the MIDI socket, USB or both, without other messages in between. It refuses files that aren't SysEx, and the firmware updates it knows | yes |
-| A2 | SysEx dumps caught onto the card | no | records a dump from the MIDI socket or USB under a new name each time. A damaged or stopped one is kept as `.BAD`. If the card can't take it, it stays in memory to be saved again | yes; saving again after a card error: no |
+| A2 | SysEx dumps caught onto the card | no | records a dump from the MIDI socket or USB under a new name each time. A damaged or stopped one is kept as `.BAD`. If the card can't take it, it stays in memory to be saved again | yes, also saved again after the card had been pulled out |
 | A3 | SysEx pages on its own screen | no | A1 and A2 without a computer: f4, MIDI Tools, push E1, then f2 | yes |
 | A4 | The card's SysEx files from a computer | only by lending the whole card as a USB drive | lists the `SYX` folder and copies files both ways over USB MIDI, with a checksum at both ends. A file that is there is never written over | yes |
 | A5 | Bank name and MIDI channel on the f2 page | no | shown above the knob names | yes |
@@ -53,7 +53,7 @@ real one, ours; all of it was run in an emulator.
 | B6 | Starting a new sequence sets the notes to 120, and the MIDI clock stays where it was | both | yes |
 | B7 | Opening a project whose settings have another tempo than its session gives the MIDI clock the wrong one | the session's, for both | yes |
 | B8 | The tempo knob in MIDI Tools changes the notes only | notes, MIDI clock and the tempo setting | yes |
-| B9 | A card that answers but sends no data, from a bad contact for example, makes the KordBot stand still until it is unplugged: screen and keys are dead, only the MIDI clock is known to go on. The card's driver waits for it for 3 hours | it waits a quarter of a second, then tries the card again | the freeze, once, with disk0rd v0.11 on; the cure: no |
+| B9 | A card that answers but sends no data, from a bad contact for example, makes the KordBot stand still until it is unplugged: screen and keys are dead, only the MIDI clock is known to go on. The card's driver waits for it for 3 hours | it waits a quarter of a second, then tries the card again | yes: the freeze with disk0rd v0.11 on, which left that part as ISLA made it; then the card put back 16 times with v0.12, 12 of them with that very wait: taken up in under a second |
 | B10 | A card that is pulled out while a session is saved, and put back at once, isn't noticed: the KordBot goes on as if all were well, and saves no session any more | noticed, and the card taken up afresh | no |
 
 The faults in B2, B5 to B8 and B10, that B9 is in ISLA's build too, and that B4 is worse with longer patterns, were found by reading the code and running it in an emulator. B4 was measured with an earlier disk0rd on,
