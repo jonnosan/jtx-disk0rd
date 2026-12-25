@@ -15,6 +15,9 @@ const num = (b: ArrayLike<number>, at: number, k: number) => {
   return n;
 };
 
+/** The name people see: the firmware says 7, it is called v0.7. */
+export const called = (version: number) => `disk0rd v0.${version}`;
+
 export type Request =
   | { op: "ping" }
   | { op: "screen"; again: boolean }

@@ -4,6 +4,7 @@ import { LogView } from "jtx-panel-kit/src/view/LogView.js";
 import { Panel } from "jtx-panel-kit/src/view/Panel.js";
 import { PortPicker } from "jtx-panel-kit/src/view/PortPicker.js";
 import type { Action, Control, Encoder, Key, PanelData } from "jtx-panel-kit/src/view/types.js";
+import { called } from "../device/protocol.js";
 import type { Layout } from "../device/kbs.js";
 import raw from "../panel.json" with { type: "json" };
 import { fault, keep, load } from "./layout.js";
@@ -40,7 +41,7 @@ function Bar() {
   return (
     <header class="bar">
       <h1>disk0rd</h1><span class={`lamp ${m.linked ? "on" : m.mode !== "none" ? "wait" : ""}`} /><strong id="link">{words}</strong>
-      {m.linked && m.firmware && <span class="muted" id="version">firmware version {m.firmware.version}</span>}
+      {m.linked && m.firmware && <span class="muted" id="version">{called(m.firmware.version)}</span>}
       {m.mode === "demo" && <span class="demo">no hardware, no sound</span>}
       {s?.busy && <span class="busy">{s.busy}</span>}
       <span class="grow" />
@@ -63,7 +64,7 @@ function Start({ layout, firmware }: { layout: Layout; firmware: () => void }) {
     <section class="start"><p class="lead">Your KordBot's screen and keys in the browser, and its knobs as named controllers for any synth.</p>
       <div class="ways">
         <div class="way"><h3>Demo unit</h3><p>No hardware needed. A model of a KordBot, with a simpler screen.</p><button class="main" id="demo" onClick={() => m.startDemo(layout.banks)}>Start the demo unit</button></div>
-        <div class="way"><h3>My KordBot has disk0rd <span class="tag">untested on a unit through this page</span></h3><p>On a USB cable, in Chrome or Edge.</p><button id="mine" onClick={() => void m.connect()}>Connect my KordBot</button></div>
+        <div class="way"><h3>My KordBot has disk0rd</h3><p>On a USB cable, in Chrome or Edge.</p><button id="mine" onClick={() => void m.connect()}>Connect my KordBot</button></div>
         <div class="way"><h3>My unit still has its original firmware</h3><p>What it is, how to put it on, and how to take it off again.</p><button id="stock" onClick={firmware}>Show me</button></div>
       </div></section>);
 }
@@ -89,7 +90,7 @@ function App() {
         <div class="view" role="tabpanel" aria-labelledby={`tab-${tab}`}>
           {tab === "banks" ? <Banks m={m} layout={layout} change={(l) => { setLayout(l); if (!fault(l)) keep(l); }} />
             : tab === "sysex" ? <Sysex m={m} /> : tab === "firmware" ? null
-            : tab === "log" ? <LogView log={m.log} what="the screen and the lights" about={() => `disk0rd page ${__PAGE_VERSION__}; ${m.firmware ? `firmware version ${m.firmware.version}${m.mode === "demo" ? ", demo unit" : ""}` : "no answer from a unit"}`} />
+            : tab === "log" ? <LogView log={m.log} what="the screen and the lights" about={() => `disk0rd page ${__PAGE_VERSION__}; ${m.firmware ? `${called(m.firmware.version)}${m.mode === "demo" ? ", demo unit" : ""}` : "no answer from a unit"}`} />
             : <Help version={__PAGE_VERSION__} firmware={firmware} />}
           <div hidden={tab !== "firmware"}><Firmware m={m} layout={layout} /></div>{/* always there: a write goes on while another tab is looked at */}
         </div>

@@ -28,11 +28,11 @@ Going back is the same, with the other button; ISLA's own updater does it too. T
 
 | What | On our KordBot | On the demo unit, or simulated |
 |---|---|---|
-| The firmware: starts with and without a card, screen, lights, keys, knobs | version 6 yes, with our own tools; version 7 not yet | yes |
+| The firmware: starts with and without a card, screen, lights, keys, knobs | yes (screen, lights, keys and knobs tried on v0.6) | yes |
 | SysEx: sending and catching | no | yes, in an emulator |
 | Knob banks as a file on the card | yes | yes |
-| The page connected to a unit | **no** | yes |
-| The page putting the firmware on, and going back | **no** (version 6 was put on in the same order with `dfu-util`) | yes, with the cable pulled at 100 moments |
+| The page connected to a unit | yes: it connects and knows the firmware | yes |
+| The page putting the firmware on, and going back | putting it on: yes (v0.6 to v0.7, every byte checked after). Going back: **not yet** | yes, with the cable pulled at 100 moments |
 
 ## For developers
 

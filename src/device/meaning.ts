@@ -2,7 +2,7 @@
 import type { Meaning } from "jtx-panel-kit/src/core/log.js";
 import type { Direction } from "jtx-panel-kit/src/core/port.js";
 import { nameOf } from "./keys.js";
-import { decode, HEADER } from "./protocol.js";
+import { called, decode, HEADER } from "./protocol.js";
 
 const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 export const RESULT_WORDS: Record<string, string> = {
@@ -22,7 +22,7 @@ export function describe(dir: Direction, m: Uint8Array): Meaning {
     const r = decode(m);
     if (!r) return { text: "unknown" };
     switch (r.op) {
-      case "ping": return { text: `disk0rd version ${r.version}` };
+      case "ping": return { text: called(r.version) };
       case "screen": return { text: r.piece ? `screen: ${r.piece.w} x ${r.piece.h} dots at ${r.piece.x}, ${r.piece.y}` : "screen: nothing changed", poll: true, hidden: 13 };
       case "state": return { text: "lights", poll: true };
       case "done": return { text: "done" };

@@ -32,3 +32,5 @@ export function download(name: string, data: Uint8Array | string) {
   const a = document.createElement("a"), url = URL.createObjectURL(new Blob([data as BlobPart]));
   a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+/** The panel and all that is said about the connection are at the top: what starts one from further down goes there. */
+export const toPanel = () => scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
