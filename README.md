@@ -32,11 +32,12 @@ Going back is the same, with the other button; ISLA's own updater does it too. T
 | What | On our KordBot | On the demo unit, or simulated |
 |---|---|---|
 | The firmware: starts with and without a card, screen, lights, keys, knobs | yes (screen, lights, keys and knobs tried on v0.6) | yes |
-| The SysEx pages on the KordBot's own screen (v0.9) | **not yet** (their look was tried by hand) | yes, in an emulator: by keys, screens and every byte |
-| Listing the card's SysEx files, copying both ways; the bank's name and channel on the screen (v0.9) | **not yet** (the line on the screen was tried by hand) | yes, in an emulator, with the card failing at every write |
+| The SysEx pages on the KordBot's own screen (v0.9) | yes: dumps of 47 and 81 KB caught from the MIDI socket and sent out of it again, every byte, with a computer asking for the screen all the time; stopped with X in both directions | yes, in an emulator: by keys, screens and every byte |
+| The bank's name and channel on the pattern page (v0.9) | yes | yes, in an emulator |
+| Listing the card's SysEx files and copying both ways from the page (v0.9) | **not yet** | yes, in an emulator, with the card failing at every write |
 | SysEx: sending over USB, 47 KB, every byte | yes | yes, in an emulator |
 | SysEx: catching over USB | yes: 81 KB from a Mac, messages up to 40,000 bytes, every byte (v0.8; earlier versions lost bytes of messages over 750 bytes) | yes, in an emulator |
-| SysEx: sending on the MIDI sockets; catching there | it sends; what arrives at the other end **not yet** checked; catching **no** | yes, in an emulator |
+| SysEx on the MIDI sockets, both ways | yes: every byte, against another MIDI interface | yes, in an emulator |
 | Knob banks as a file on the card | yes | yes |
 | Chord banks as a file on the card | yes: loaded from the menu, the notes of two pads right | yes, by the maker's own loader in an emulator |
 | The page connected to a unit: screen, lights, keys, knobs, SysEx files, leaving in the middle of a catch | yes, v0.7 | yes |
