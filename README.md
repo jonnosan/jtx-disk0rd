@@ -31,8 +31,8 @@ Going back is the same, with the other button; ISLA's own updater does it too. T
 
 | What | On our KordBot | On the demo unit, or simulated |
 |---|---|---|
-| An hour without a pause (v0.9): the sequencer started and stopped, the screen read, files copied both ways, dumps caught and sent out of the MIDI socket | yes, by a script on a Mac: every byte right, no restart, no memory lost. The MIDI clock ran about 4% slow while the screen was read | |
-| **Firmware v0.10 itself** (it reads the screen in shorter pieces, which should slow the MIDI clock less while a page is connected) | **not yet**: the rows below are from earlier versions | yes |
+| An hour without a pause (v0.9; ten minutes on v0.10): the sequencer started and stopped, the screen read, files copied both ways, dumps caught and sent out of the MIDI socket | yes, by a script on a Mac: every byte right, no restart, no memory lost | |
+| The MIDI clock while a computer reads the screen (v0.10 reads it in shorter pieces) | yes: no slower than with nobody reading; up to v0.9 it lost time. While the sequencer plays the clock is 0.8% slow (120 BPM comes out at 119), with or without a computer, although the notes keep time: the cause is in the maker's own code (its search for notes holds the clock up), which disk0rd leaves as it is | |
 | The firmware: starts with and without a card, screen, lights, keys, knobs | yes (screen, lights, keys and knobs tried on v0.6) | yes |
 | The SysEx pages on the KordBot's own screen (v0.9) | yes: dumps of 47 and 81 KB caught from the MIDI socket and sent out of it again, every byte, with a computer asking for the screen all the time; stopped with X in both directions | yes, in an emulator: by keys, screens and every byte |
 | The bank's name and channel on the pattern page (v0.9) | yes | yes, in an emulator |
