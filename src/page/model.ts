@@ -11,7 +11,7 @@ import { DemoUnit } from "../demo/unit.js";
 import type { Layout } from "../device/kbs.js";
 import { done, sender } from "../device/keys.js";
 import { describe, RESULT_WORDS, STORE_DAMAGED } from "../device/meaning.js";
-import { BLOCK, CAN, crc32, decode, encode, goodName, MOST, type Reply } from "../device/protocol.js";
+import { BLOCK, CAN, crc32, decode, encode, cut, goodName, MOST, screenAnswer, type Reply } from "../device/protocol.js";
 import { UnitScreen } from "../device/screen.js";
 import panel from "../panel.json" with { type: "json" };
 
@@ -37,6 +37,8 @@ export class Model {
   playing = false;
   /** the whole screen was read since the unit last answered */
   fresh = false;
+  /** a piece of the screen was lost: it stays drawn as it was until the whole screen was read over it */
+  private torn = false;
   /** the card's SYX folder, or null: not looked at yet */
   files: { name: string; size: number }[] | null = null;
   /** the list isn't whole: it was cancelled, or the card gave an error */
@@ -127,12 +129,14 @@ export class Model {
       this.tell("screen");
     }
     if (this.screen.over && Date.now() - this.whole > 3000) this.fresh = false; // another colour theme: the palette anew
-    if (!st.changed && this.fresh) return;
-    let again = !this.fresh, grew = false;
-    if (again) this.screen.reset();
+    if (!st.changed && this.fresh && !this.torn) return;
+    let again = !this.fresh || this.torn, grew = false;
+    if (!this.fresh) this.screen.reset(); // new colour numbers; for a lost piece alone the old ones stay, and the picture with them
     for (let i = 0; again || i < 4; i++) {
-      const { piece } = await x(encode({ op: "screen", again: again && i === 0 }), wants("screen"), 1000);
-      if (!piece) { if (again) { this.fresh = true; grew = true; this.screen.over = false; this.whole = Date.now(); } break; }
+      const answer = await x(encode({ op: "screen", again: again && i === 0 }), screenAnswer, 1000);
+      if (answer === "damaged") { this.torn = true; if (grew) this.tell("screen"); await new Promise((r) => setTimeout(r, 30)); return; } // the unit may still be sending the rest, and hears nothing until it has
+      const { piece } = answer;
+      if (!piece) { if (again) { this.fresh = true; this.torn = false; grew = true; this.screen.over = false; this.whole = Date.now(); } break; }
       grew = this.screen.put(piece) || grew;
       if (again && i > 400) break; // it keeps changing: drawn as it comes
     }
@@ -149,7 +153,9 @@ export class Model {
     try {
       const a = await s.job({ send: `sending ${"name" in r ? r.name : ""}`, catch: "catching a dump", save: "saving the dump", forget: "forgetting the dump" }[r.op], async (x) => {
         this.working = r.op === "send" || r.op === "catch";
-        try { return await x(encode(r), wants("sent", "caught", "refused"), 15 * 60_000); } finally { if (this.session === s) this.working = false; }
+        try { const a = await x(encode(r), (m) => wants("sent", "caught", "refused")(m) ?? (cut(m, 0x61, 0x63) ? "cut" as const : undefined), 15 * 60_000);
+          if (a === "cut") { this.listed = false; throw new Error("It has finished, but its report arrived damaged. Look at the list of files, or do it again"); }
+          return a; } finally { if (this.session === s) this.working = false; }
       });
       if (r.op === "forget" && a.op === "caught" && a.result === "ok") { this.unsaved = false; return this.say("Forgotten."); }
       if (a.op !== "refused") {
@@ -240,7 +246,7 @@ export class Model {
     for (const off of this.offs.splice(0)) off();
     this.session?.close(); this.unit?.close(); this.ports?.close();
     this.unit = this.session = this.poller = this.keys = this.ports = null;
-    this.mode = "none"; this.screen = new UnitScreen(); this.lights = [0, 0]; this.pads = 0; this.playing = this.fresh = this.unsaved = false; this.firmware = null; this.files = null; this.progress = null; this.partly = this.listed = false;
+    this.mode = "none"; this.screen = new UnitScreen(); this.lights = [0, 0]; this.pads = 0; this.playing = this.fresh = this.torn = this.unsaved = false; this.firmware = null; this.files = null; this.progress = null; this.partly = this.listed = false;
     this.tell("screen"); this.tell();
   }
   /** Held keys let go first, then the session closes. */

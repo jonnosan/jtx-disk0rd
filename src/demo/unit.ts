@@ -1,6 +1,7 @@
 /** The demo unit: a model of a KordBot with our firmware, for trying the page with no hardware. Nothing of the maker's is in it; its screen is our own drawing and
  *  far simpler than the real one. It has the knob banks, four pages (F1 to F4), key and pad lights, and answers as the firmware does: refusals, "nothing changed",
  *  letting go of held keys after 3 s of silence. It makes no sound. `stock`: a unit with the maker's firmware, which answers nothing. */
+import patch from "../../firmware/patch.json" with { type: "json" };
 import { Simulator } from "jtx-panel-kit/src/core/simulator.js";
 import type { Layout } from "../device/kbs.js";
 import { crc32, HEADER, HEIGHT, WIDTH } from "../device/protocol.js";
@@ -46,7 +47,7 @@ export class DemoUnit extends Simulator {
     this.quiet = 0;
     const op = m[4]!, p = m.subarray(5, -1), say = (...b: number[]) => Uint8Array.from([...HEADER, ...b, 0xf7]), no = (why: number) => say(0x7f, op, why);
     switch (op) {
-      case 0x00: return p.length ? no(1) : say(0x01, 0x4b, 0x42, 9, 23);
+      case 0x00: return p.length ? no(1) : say(0x01, 0x4b, 0x42, patch.version, 23);
       case 0x70: return p.length !== 1 ? no(1) : (p[0] ? this.shown.fill(0xffff) : 0, say(0x71, ...this.piece()));
       case 0x78: return say(0x79, +this.now.some((c, i) => c !== this.shown[i]), +this.playing, ...this.lights());
       case 0x72: case 0x74:

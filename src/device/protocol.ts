@@ -158,3 +158,13 @@ export const rgb = (c: number): [number, number, number] => {
   return [five((c >> 8) & 31), five((c >> 3) & 31), Math.round(((c & 7) * 255) / 7)];
 };
 export { wide };
+
+/** Is it one of these answers, but not whole? Some computers cut a SysEx short when the unit's Start or Stop falls into it (seen on macOS: the unit had sent it whole). */
+export const cut = (m: Uint8Array, ...ops: number[]) => m.length > 5 && HEADER.every((b, i) => m[i] === b) && ops.includes(m[4]!) && !decode(m);
+
+/** What came for "screen". The unit counts a damaged piece as sent, so the whole screen has to be asked for again. */
+export function screenAnswer(m: Uint8Array): { piece: Piece | null } | "damaged" | undefined {
+  const r = decode(m);
+  if (r) return r.op === "screen" ? { piece: r.piece } : undefined;
+  return cut(m, 0x71) ? "damaged" : undefined;
+}

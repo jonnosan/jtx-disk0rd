@@ -9,6 +9,7 @@ import { cardName } from "../src/page/views/Sysex.js";
 import { fault } from "../src/page/layout.js";
 import { Model } from "../src/page/model.js";
 import vectors from "../vectors/messages.json";
+import patch from "../firmware/patch.json";
 import { fromHex } from "../src/device/patch.js";
 
 const LAYOUT = banks[0]!.layout as Layout;
@@ -24,7 +25,7 @@ const same = () => {
 describe("the page on the demo unit", () => {
   it("shows its screen and lights, and flips banks", async () => {
     m = new Model(); m.startDemo(LAYOUT.banks); await until(same);
-    expect(m.firmware).toMatchObject({ version: 9, can: 23 }); expect([m.lit(57), m.lit(56), m.lit(66), m.lit(67)]).toEqual([true, false, true, false]);
+    expect(m.firmware).toMatchObject({ version: patch.version, can: 23 }); expect([m.lit(57), m.lit(56), m.lit(66), m.lit(67)]).toEqual([true, false, true, false]);
     m.keys!.press(64); await until(() => m.unit!.bank === 1 && same() && m.lit(67));
     m.keys!.down(60); m.keys!.press(69); m.keys!.up(60); await until(() => m.unit!.bank === 3 && same());
     expect(m.keys!.state().down.size).toBe(0);
@@ -45,6 +46,27 @@ describe("the page on the demo unit", () => {
     vi.stubGlobal("document", doc); m = new Model(); m.startDemo(LAYOUT.banks); await until(same);
     m.keys!.down(60, { latch: true }); await until(() => m.keys!.state().latched.has(60) && m.keys!.state().down.has(60));
     doc.hidden = true; heard.forEach((f) => f()); await until(() => !m.keys!.state().latched.size && !m.keys!.state().down.size); doc.hidden = false;
+  });
+  it("reads the screen again when an answer was cut short, and keeps the picture up meanwhile", async () => {
+    m = new Model(); m.startDemo(LAYOUT.banks); await until(same);
+    const u = m.unit! as unknown as { answer(x: Uint8Array): Uint8Array | null }, real = u.answer.bind(u), phases = new Set<string>(); let cuts = 3, dark = 0;
+    m.on("state", () => { if (m.session) phases.add(m.session.status.phase); });
+    u.answer = (x) => { if (!m.fresh) dark++; const a = real(x); if (a && a[4] === 0x71 && a.length > 20 && cuts) { cuts--; return Uint8Array.from([...a.subarray(0, 12), 0xf7]); } return a; };
+    m.keys!.press(64); await until(() => cuts === 0); await until(() => m.unit!.bank === 1 && same() && !(m as unknown as { torn: boolean }).torn);
+    expect(dark).toBe(0); expect(phases.has("silent")).toBe(false);
+  });
+  it("doesn't wait for a report of a file sent that arrived cut short", async () => {
+    m = new Model(); m.startDemo(LAYOUT.banks); await until(same);
+    const u = m.unit! as unknown as { answer(x: Uint8Array): Uint8Array | null }, real = u.answer.bind(u);
+    u.answer = (x) => { const a = real(x); return a && a[4] === 0x61 ? Uint8Array.from([...a.subarray(0, 9), 0xf7]) : a; };
+    await m.library({ op: "send", name: "NONE.SYX", ports: PORT.din }); expect(m.message).toContain("arrived damaged"); await until(() => m.linked);
+  });
+  it("lets a key go when the answer to its down was lost", async () => {
+    m = new Model(); m.startDemo(LAYOUT.banks); await until(same);
+    const u = m.unit! as unknown as { answer(x: Uint8Array): Uint8Array | null; held: Set<number> }, real = u.answer.bind(u); let lose = 1;
+    u.answer = (x) => { const a = real(x); if (x[4] === 0x72 && x[6]! > 0 && lose) { lose--; return null; } return a; };
+    m.keys!.down(60); await until(() => lose === 0); m.keys!.up(60);
+    await until(() => m.linked && u.held.size === 0); expect(m.keys!.state().down.size).toBe(0);
   });
   it("stops a catch when it leaves, and only then", async () => {
     m = new Model(); m.startDemo(LAYOUT.banks); await until(same);

@@ -31,6 +31,8 @@ Going back is the same, with the other button; ISLA's own updater does it too. T
 
 | What | On our KordBot | On the demo unit, or simulated |
 |---|---|---|
+| An hour without a pause (v0.9): the sequencer started and stopped, the screen read, files copied both ways, dumps caught and sent out of the MIDI socket | yes, by a script on a Mac: every byte right, no restart, no memory lost. The MIDI clock ran about 4% slow while the screen was read | |
+| **Firmware v0.10 itself** (it reads the screen in shorter pieces, which should slow the MIDI clock less while a page is connected) | **not yet**: the rows below are from earlier versions | yes |
 | The firmware: starts with and without a card, screen, lights, keys, knobs | yes (screen, lights, keys and knobs tried on v0.6) | yes |
 | The SysEx pages on the KordBot's own screen (v0.9) | yes: dumps of 47 and 81 KB caught from the MIDI socket and sent out of it again, every byte, with a computer asking for the screen all the time; stopped with X in both directions | yes, in an emulator: by keys, screens and every byte |
 | The bank's name and channel on the pattern page (v0.9) | yes | yes, in an emulator |
@@ -41,7 +43,7 @@ Going back is the same, with the other button; ISLA's own updater does it too. T
 | Knob banks as a file on the card | yes | yes |
 | Chord banks as a file on the card | yes: loaded from the menu, the notes of two pads right | yes, by the maker's own loader in an emulator |
 | The page connected to a unit: screen, lights, keys, knobs, SysEx files, leaving in the middle of a catch | yes, v0.7 | yes |
-| The page putting the firmware on, and going back | putting it on: yes (v0.6 to v0.7 to v0.8, every byte checked after). Going back: **not yet** | yes, with the cable pulled at 100 moments |
+| The page putting the firmware on, and going back | yes, both: v0.6 up to v0.9 one after another, every byte checked after; back to the maker's firmware, found the same as their file, byte for byte; and on again | yes, with the cable pulled at 100 moments |
 
 ## For developers
 

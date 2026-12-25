@@ -95,7 +95,7 @@ export function Firmware({ m, layout }: { m: Model; layout: Layout }) {
         <li>You need: Chrome or Edge on a computer, the USB cable, a pin or paper clip. About ten minutes.</li>
         <li>On Windows, the update mode needs the WinUSB driver once; the maker's updater page explains it.</li></ul>
       <h3>2. What can go wrong</h3>
-      <p>If it is unplugged half way, the KordBot won't start until the job is done again. The update mode is built into its chip and stays reachable with the button underneath, whatever has gone wrong. This page never writes to the part of the memory it starts from first. <b>This page has put disk0rd on one real KordBot, ours. Going back to the maker's firmware from here hasn't been tried on a real one yet. It is at your own risk.</b></p>
+      <p>If it is unplugged half way, the KordBot won't start until the job is done again. The update mode is built into its chip and stays reachable with the button underneath, whatever has gone wrong. This page never writes to the part of the memory it starts from first. <b>This page has put earlier versions of disk0rd on one real KordBot, ours, and taken disk0rd off again. {called(patch.version)} itself has only run in an emulator so far. It is at your own risk.</b></p>
       <label class="check"><input id="risk" type="checkbox" checked={risk} onChange={(e) => setRisk(e.currentTarget.checked)} /> I have read that.</label>
       <h3>3. Your own things</h3>
       <p>Your sequences, chords and settings are on the SD card. Take it out, copy it to the computer, and leave it out for now.</p>
@@ -112,7 +112,7 @@ export function Firmware({ m, layout }: { m: Model; layout: Layout }) {
       <h3>6. Write</h3>
       <p>Leave it plugged in until the page says so. It takes a few minutes. If it breaks off, do step 5 again and then this one: that finishes the job.</p>
       {demo && <label class="check"><input id="fw-accident" type="checkbox" checked={accident} onChange={(e) => setAccident(e.currentTarget.checked)} /> Pull the pretend cable half way</label>}
-      <div class="row"><button id="fw-on" class="main" disabled={busy || !files || !kept} onClick={() => void put(true)}>Put disk0rd on</button><button id="fw-off" disabled={busy || !files || !kept} onClick={() => void put(false)}>Go back to the maker's firmware</button> <span class="tag">going back: untested on a unit</span></div>
+      <div class="row"><button id="fw-on" class="main" disabled={busy || !files || !kept} onClick={() => void put(true)}>Put disk0rd on</button><button id="fw-off" disabled={busy || !files || !kept} onClick={() => void put(false)}>Go back to the maker's firmware</button></div>
       {at && <p role="status" id="fw-progress">{at.words}: {Math.floor(at.part * 100)}% <progress value={at.part} max={1} /> <b>Leave it plugged in, this tab in front and the computer awake.</b></p>}
       {said && <p id="fw-said" class={said.bad ? "bad" : "ok"} role={said.bad ? "alert" : "status"}>{said.text}</p>}
       <h3>7. Did it take?</h3>

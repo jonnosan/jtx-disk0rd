@@ -6,7 +6,7 @@ import vectors from "../vectors/messages.json";
 import { LayoutError, nameFault, write, type Layout } from "../src/device/kbs.js";
 import { apply, fromHex, PatchError, sha256, type Patch } from "../src/device/patch.js";
 import { whatIs } from "../src/install/kordbot.js";
-import { crc32, decode, encode, HEIGHT, rgb, WIDTH, type Request } from "../src/device/protocol.js";
+import { crc32, decode, encode, HEIGHT, rgb, screenAnswer, WIDTH, type Request } from "../src/device/protocol.js";
 
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const said = (note: string) => vectors.messages.filter((m) => m.note === note);
@@ -20,6 +20,15 @@ describe("messages, against the firmware", () => {
       ["send a file", { op: "send", name: "A.SYX", ports: 1 }], ["save again: nothing kept", { op: "save" }], ["first file", { op: "list", skip: 0 }], ["fetch", { op: "fetch", name: "A.SYX" }], ["read", { op: "read", at: 0, length: 9 }], ["store", { op: "store", name: "NEW.SYX", size: 10 }],
       ["write", { op: "write", at: 0, data: fromHex("f07d7e7e0102030405f7") }], ["commit", { op: "commit", crc: crc32(fromHex("f07d7e7e0102030405f7")) }], ["forget", { op: "forget" }]];
     for (const [note, r] of same) expect(hex(encode(r)), note).toBe(said(note)[0]!.out);
+  });
+  it("knows an answer that was cut short, as macOS left it when a Start fell into it", () => {
+    for (const h of ["f07d4b4271000000000240 00f7", "f07d4b4271000000000050 00f7", "f07d4b427100f7"]) expect(screenAnswer(fromHex(h.replace(/ /g, "")))).toBe("damaged");
+    expect(screenAnswer(fromHex("f07d4b4271f7"))).toEqual({ piece: null });
+    expect(screenAnswer(fromHex("f07d4b4273f7"))).toBeUndefined();
+    expect(screenAnswer(fromHex("f07d7e7e71f7"))).toBeUndefined();
+    const whole = fromHex(said("screen")[0]!.in);
+    expect(screenAnswer(whole)).toMatchObject({ piece: { x: expect.any(Number) } });
+    for (let n = 6; n < whole.length - 1; n += 3) expect(screenAnswer(Uint8Array.from([...whole.subarray(0, n), 0xf7]))).toBe("damaged");
   });
   it("draws the whole screen", async () => {
     const all = new Uint16Array(WIDTH * HEIGHT).fill(0xffff);
