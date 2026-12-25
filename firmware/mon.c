@@ -35,7 +35,7 @@ typedef struct {
   volatile u32 cancel, match;
   volatile u32 catching, from, len, msgs, inside, bad, last, sum, status, slip; /* catching: ports; from: the one that began */
   volatile u32 dirty[30];                                 /* the screen in pieces of 16 x 8: a word a row, a bit a piece */
-  u32 begun, ours, tries, tried;                                /* it started without a card; a card put in later: at most 3 tries */
+  u32 begun, ours, tries, tried, was;                           /* it started without a card; a card put in later: at most 3 tries; one was in at the last pass */
   u32 down[3], knobs, asked;                              /* keys and knobs held for the host; when it last asked */
   volatile u32 pre, skip, dropped;                        /* a request of ours on USB while a dump is awaited there: seen so far, being skipped, was skipped */
   u32 got, put;                                           /* bytes of BUF that are a file on its way to the computer, or from it */
@@ -55,8 +55,8 @@ _Static_assert(sizeof(S) <= 0xE00, "the host's scratch begins there");
    the boot loader's */
 typedef struct { u32 open, want, root, mine, count, top, sel, port, acc1, acc2, at, total, msgs, all, t0, paid, moved, sec, again, stop, down[3]; u32 o[24]; struct { char name[44]; u32 size; } row[5]; char find[44], note[64], title[2][40]; } V;
 #define UI ((V *)0x1000F800)
-/* The MIDI clock's own words, behind the pages' state: start() clears them, before any interrupt */
-typedef struct { u32 going, last, owed; } T;
+/* The timer interrupt's own words, behind the pages' state: start() clears them, before any interrupt */
+typedef struct { u32 going, last, owed; volatile u32 out; } T;       /* out: for how many ticks no card was in the slot; from 30 on until card() has seen it */
 #define TK ((T *)0x1000FFE0)
 _Static_assert(sizeof(V) <= 0x7E0 && sizeof(T) <= 0x10, "the clock's words, then the boot loader's mark, are behind it");
 #define MAGIC 0x4B424D32
@@ -69,11 +69,11 @@ enum { R_OK, R_CANCELLED, R_BUSY, R_NO_CARD, R_NO_FILE, R_TOO_BIG, R_NOT_SYSEX, 
 /* The external RAM isn't cleared at start-up and outlives a restart: a request that crashed or hung must not run again. So a mark in the
    8 bytes above the stock stack, which start() clears each time before the stock main program begins. */
 #define ALIVE (*(volatile u32 *)0x2001FFFC)
-AT("f_start") void start(void) { ALIVE = 0; TK->going = TK->last = TK->owed = 0; ((void (*)(void))0x0800B81D)(); }
+AT("f_start") void start(void) { ALIVE = 0; TK->going = TK->last = TK->owed = TK->out = 0; ((void (*)(void))0x0800B81D)(); }
 static void init(void) {
   if (ALIVE == MAGIC) return;
   ST->n = ST->ready = ST->open = ST->gate = ST->cancel = ST->match = ST->catching = ST->len = ST->job = ST->holds = ST->torn = ST->lost = 0;
-  ST->down[0] = ST->down[1] = ST->down[2] = ST->knobs = ST->begun = ST->ours = ST->tries = ST->tried = 0;
+  ST->down[0] = ST->down[1] = ST->down[2] = ST->knobs = ST->begun = ST->ours = ST->tries = ST->tried = ST->was = 0;
   ST->got = ST->put = ST->label[0] = ST->label[1] = ST->line = 0;
   for (u32 i = 0; i < sizeof(V) / 4; i++) ((u32 *)UI)[i] = 0;
   for (int i = 0; i < 30; i++) ST->dirty[i] = 0xFFFFF;
@@ -168,6 +168,8 @@ AT("c_din") void din_isr(void) {
 #define CLOCK ((volatile u8 *)0x200013F0)                 /* the stock clock: its state, 4: running; +1 where it comes from, 0: its own; +0x30 another's is there */
 #define CLOCK_W(o) (*(volatile u32 *)(0x200013F0 + (o)))  /* +8 one step, +0x18 what a tick adds, +0x20 the sum */
 #define OLD_TICK ((void (*)(void))0x0800AEA5)
+#define CARD_IN (*(volatile int *)0x2000006C == 1)        /* the slot's switch, as the stock main loop last saw it */
+#define SLOT (!(*(volatile u32 *)0x40020010 & 0x200))     /* and as it is now */
 AT("c_tick") void tick_isr(void) {
   u32 now = CYCLES; now -= TIM10_COUNT * 4;               /* in this order: an overflow in between makes it a few cycles early, not a tick late */
   u32 n = (now - TK->last + TICK / 2) / TICK; TK->last = now;
@@ -180,6 +182,7 @@ AT("c_tick") void tick_isr(void) {
       CLOCK_W(0x20) = sum;
     }
   }
+  if (!SLOT) { if (TK->out < 1000) TK->out++; } else if (TK->out < 30) TK->out = 0;           /* shorter than 3 ms: a contact that jumps */
   OLD_TICK();
 }
 
@@ -313,6 +316,14 @@ static void end(O *o) { out(o, 0xF7); flush(o, 4 + o->k); if (o->bad) ST->torn =
 #define PLAYING (RUNNING || (((u32 (*)(void))0x0801F715)() & 1))     /* the sequencer; the
    arpeggiator; the stock code's own question: chords held, or a key or note in the last 1.5 s */
 #define REMOUNT ((void (*)(void))0x0800B661)
+/* Never on an empty slot: the driver would keep that error, and the stock code's try with the next card would fail (up to version 11). Both looks at the switch: a card
+   that went in just now gets the stock code's 0.3 s first. build.py gives the stock driver's one wait without an end, for a card that sends no data, a limit. */
+static __attribute__((noinline)) void remount(void) {
+  if (!CARD_IN || !SLOT) { MOUNTED = 0; return; }
+  *(volatile u32 *)0x40012C2C = 0;                        /* no reading left over from a try that failed, and none of its errors */
+  *(volatile u32 *)0x40012C38 = 0x5FF;
+  REMOUNT();
+}
 #define TOOLS_OPEN (*(volatile u8 *)0x200107BD || *(volatile u8 *)0x200107BE)  /* the file browser and MIDI Tools use our buffer */
 
 static int nap(u32 ms) { u32 t = MS; while (MS - t < ms) if (ST->cancel) return 1; return 0; }
@@ -364,7 +375,7 @@ static int kept(void) { return ST->len && ST->len <= BUF_SIZE && crc((const u8 *
 static u32 allowed(void) { return UI->open && !UI->mine ? R_BUSY : !MOUNTED ? R_NO_CARD : PLAYING || TOOLS_OPEN ? R_BUSY : R_OK; }
 
 /* A card error can leave the file open and locked in the stock FatFs; mounting again frees it. */
-static u32 failed(void) { REMOUNT(); return R_CARD; }
+static u32 failed(void) { remount(); return R_CARD; }
 
 static u32 load(const char *name, u32 *len) {
   path(ST->path, name);
@@ -446,7 +457,7 @@ static u32 save(u32 len, int damaged, char *name) {
 static u32 keep(char *name) {
   u32 r, damaged = ST->bad || ST->inside;
   if (TOOLS_OPEN) return R_BUSY;                          /* perhaps lent to a computer as a USB drive: not ours to touch */
-  if (!MOUNTED) REMOUNT();                                /* another card is in, perhaps */
+  if (!MOUNTED) remount();                                /* another card is in, perhaps */
   if ((r = allowed())) return r;
   if (!kept()) return R_NOTHING;                          /* or MIDI Tools or the chord sets used the memory since: it is gone */
   if ((r = save(ST->len, damaged, name))) return r;
@@ -617,22 +628,48 @@ static void keep_session(void) {
   ST->ours = 0;
   if (!keep_one(SESSION) || !keep_one(RESCUE)) AUTOSAVE = 0;      /* then nothing is saved until the next start */
 }
-#define CARD_IN (*(volatile int *)0x2000006C == 1)        /* the slot's switch, as the stock main loop last saw it */
 #define LENT (*(volatile u32 *)0x20010D4C != 0)           /* to a computer, as a USB drive */
+/* The settings, as the stock start reads them */
+#define READ_SETTINGS ((u32 (*)(void *))0x08027C71)       /* 0: they are there and can't be read, or no card */
+#define USE_SETTINGS ((void (*)(const void *))0x08027CAD)
+#define SAVE_SETTINGS (*(volatile u8 *)0x200107D8)        /* they are saved by themselves */
+#define SETTINGS_CHANGED (*(volatile u8 *)0x20010AAD)
+#define SETTINGS_OLD (*(volatile u8 *)0x20011D79)         /* of an older version: to be saved anew */
+#define SETTINGS_UNREAD (*(volatile u8 *)0x20010C45)      /* 0: those in use came from the card's file */
+#define CARD_STATE ((u32 (*)(u32))0x080305DD)
+/* Started without the card, the unit runs on its defaults. They aren't written over the owner's file; on a card that has none they are kept like any others. */
+static int may_save(void) {
+  if (SAVE_SETTINGS || !MOUNTED) return 1;
+  if (SETTINGS_UNREAD && there("0:/settings/settings.dat")) return 0;
+  return SAVE_SETTINGS = 1;
+}
+AT("c_settings") void save_settings(void) { if (may_save()) ((void (*)(void))0x0801E915)(); }      /* in place of the stock function where it is called at once: a knob was assigned */
 static void card(void) {
-  if (!CARD_IN) { ST->tries = 0; ST->tried = MS; return; }
-  if (MOUNTED || LENT || TOOLS_OPEN || RUNNING || ST->tries >= 3 || MS - ST->tried < 1500) return;
+  if (!CARD_IN || LENT) { if (!CARD_IN) { ST->tries = 0; ST->tried = MS; } ST->was = TK->out = 0; return; }
+  if (!ST->was) { ST->was = 1; TK->out = 0; }             /* it went in just now, and the stock code has tried it */
+  if (TK->out >= 30 && SLOT) {                            /* out and in again while the main loop was held up: the stock code hasn't seen it, and the card has forgotten who it is */
+    TK->out = 0;                                          /* or only the switch jumped: a card that still answers as the one chosen (4: ready, and up) is left alone */
+    if (!MOUNTED || (CARD_STATE(0x2000EBB8) & 15) < 4) { MOUNTED = 0; ST->tries = 0; ST->tried = MS - 1200; }
+  }
+  if (MOUNTED) { ST->tries = 0; return; }
+  if (TOOLS_OPEN || RUNNING || ST->tries >= 3 || MS - ST->tried < 1500) return;
   u32 t = MS;
-  ST->tries++; REMOUNT();                                 /* the stock code tries once, 0.3 s after the card goes in */
+  ST->tries++; remount();                                 /* the stock code tries once, 0.3 s after the card goes in */
   if (MS - t > 2000) ST->tries = 3;                       /* a card that takes so long to fail holds up everything: not again */
   ST->tried = MS;
 }
-/* the first pass of the main loop: the stock start has loaded the last session, if the card was there */
+/* the first pass of the main loop: the stock start has loaded the settings and the last session, if the card was there */
 static void begin_here(void) {
-  if (MOUNTED) return;                                    /* the usual start */
+  if (MOUNTED) { ST->was = 1; return; }                   /* the usual start; if the card was out since then, card() sees to it */
   if (CARD_IN && !LENT) {
-    REMOUNT(); ST->tries = 3;
-    if (MOUNTED && (LOAD_FILE(&SESSION[2]) || LOAD_FILE(&RESCUE[2]))) { CHANGED = 0; SHOW(0); return; }
+    u32 t = MS; remount(); ST->tries = MS - t > 2000 ? 3 : 1; ST->tried = MS;
+    if (MOUNTED) {
+      u32 set[45];
+      if (READ_SETTINGS(set)) {
+        USE_SETTINGS(set); SETTINGS_CHANGED = SETTINGS_OLD; SAVE_SETTINGS = 1;
+        if (LOAD_FILE(&SESSION[2]) || LOAD_FILE(&RESCUE[2])) { CHANGED = 0; SHOW(0); return; }
+      }
+    }
   }
   ST->ours = 1;                                           /* a card may come later, or is there and couldn't be read just now: its session is the owner's */
 }
@@ -783,7 +820,7 @@ static void serve(void) {
   if (op == 0x70 && n == 1) { screen(p[0]); return; }
   if (op == 0x78 && n == 0) { state(); return; }
   if (panel(op, p, n)) { begin(&o, 0x73); end(&o); return; }
-  if (op == 0 && n == 0) { begin(&o, 1); out(&o, 'K'); out(&o, 'B'); out(&o, 11); out(&o, 23); end(&o); return; }    /* version; 1 monitor, 2 librarian, 4 panel, 8 was built-in banks, 16 files */
+  if (op == 0 && n == 0) { begin(&o, 1); out(&o, 'K'); out(&o, 'B'); out(&o, 12); out(&o, 23); end(&o); return; }    /* version; 1 monitor, 2 librarian, 4 panel, 8 was built-in banks, 16 files */
   if (op == 0x50 && n == 7) {
     u32 l = sept(p + 5, 2);
     if (l && l <= 256 && readable(a, l)) { begin(&o, 0x51); while (l--) byte(&o, *(volatile u8 *)a++); end(&o); return; }
@@ -1098,6 +1135,7 @@ AT("b_main") void main_hook(void) {
   init(); ui_keys(); OLD_MAIN(); untear();
   if (!ST->begun) { ST->begun = 1; begin_here(); }
   card(); bank_line(); ui_pass();
+  if (MOUNTED && SETTINGS_CHANGED && !may_save()) SETTINGS_CHANGED = 0;     /* else "USB Drive" would write them */
   if (ST->ours && MOUNTED && CHANGED) keep_session();     /* before the stock code's turn to save, later in the same round */
   if ((ST->down[0] | ST->down[1] | ST->down[2] | ST->knobs) && MS - ST->asked > 3000) letgo();
   /* A file that is on its way out to USB isn't cut up by an answer: a request that comes inside a message waits for its end */

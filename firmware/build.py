@@ -3,7 +3,7 @@ Needs clang with its ARM target (Apple's command line tools have it). Usage: bui
 import hashlib, pathlib, struct, subprocess, sys, tempfile
 STOCK = "9dff440bb087a93b13d405659b2564acf5e8f301f12eac634893b899cedc7600"
 B, CODE = 0x08000000, 0x080F9F00
-RX_POINTER, MAIN_CALL, DIN_VECTOR, MIDI_OUT, START, FLUSH, CARD_CHECK, KNOB_CALL, TICK_VECTOR, NOTE_JUMP, SESSION_CALL, NEW_CALL, PROJECT_CALL, TOOLS_KNOB = 0x080F925C, 0x0800D81A, 0x080080DC, 0x0807A428, 0x08008692, 0x0800970C, 0x080054D6, 0x0800D7E0, 0x080080A4, 0x0801EE5E, 0x08074848, 0x080218EA, 0x08010A76, 0x08017A06
+RX_POINTER, MAIN_CALL, DIN_VECTOR, MIDI_OUT, START, FLUSH, CARD_CHECK, KNOB_CALL, TICK_VECTOR, NOTE_JUMP, SESSION_CALL, NEW_CALL, PROJECT_CALL, TOOLS_KNOB, CARD_WAIT, *SETTINGS_CALLS = 0x080F925C, 0x0800D81A, 0x080080DC, 0x0807A428, 0x08008692, 0x0800970C, 0x080054D6, 0x0800D7E0, 0x080080A4, 0x0801EE5E, 0x08074848, 0x080218EA, 0x08010A76, 0x08017A06, 0x080772BE, 0x08016034, 0x08016474, 0x0801BE32
 if not __debug__: sys.exit("not with -O: the checks are asserts")
 pathlib.Path(sys.argv[2]).unlink(missing_ok=True)                                   # a failed build leaves no old one behind
 img = bytearray(open(sys.argv[1], "rb").read()); assert hashlib.sha256(img).hexdigest() == STOCK
@@ -62,7 +62,7 @@ img[START - B:START - B + 4] = bl(START, entry["start"] & ~1)
 assert struct.unpack_from("<I", img, FLUSH - B)[0] == 0x08009015
 struct.pack_into("<I", img, FLUSH - B, entry["flushed"] | 1)
 for at, was, now in ((SESSION_CALL, 0x0801EE00, entry["session_tempo"]), (NEW_CALL, 0x0801EE00, entry["session_tempo"]), (PROJECT_CALL, 0x08079FA8, entry["project_tempo"]),
-                     (TOOLS_KNOB, 0x080214DC, 0x0802150C)):                         # the tempo knob in MIDI Tools: the stock function for notes, clock and settings
+                     *((at, 0x0801E914, entry["save_settings"]) for at in SETTINGS_CALLS), (TOOLS_KNOB, 0x080214DC, 0x0802150C)):                         # the tempo knob in MIDI Tools: the stock function for notes, clock and settings
     assert img[at - B:at - B + 4] == bl(at, was), hex(at)
     img[at - B:at - B + 4] = bl(at, now & ~1)
 jump = bytearray(bl(NOTE_JUMP, 0x0800AE7C)); jump[3] = jump[3] & 0x2F | 0x90; assert img[NOTE_JUMP - B:NOTE_JUMP - B + 4] == jump
@@ -75,8 +75,12 @@ assert img[CARD_CHECK - B:CARD_CHECK - B + 4] == bl(CARD_CHECK, 0x080048A4)
 img[CARD_CHECK - B:CARD_CHECK - B + 4] = b"\x01\x20\x00\xBF"
 assert img[KNOB_CALL - B:KNOB_CALL - B + 4] == bl(KNOB_CALL, 0x080170EC)
 img[KNOB_CALL - B:KNOB_CALL - B + 4] = bl(KNOB_CALL, entry["knob_hook"] & ~1)
+# The maker's card driver waits for 8 bytes of a card's description without an end (in practice 3 hours): a card or a contact that sends none stops the main loop.
+# "adds r2, #1; bne" becomes "cmp r2, #250; blo": a quarter of a second, then its own way out for an error, and the card is tried again.
+assert img[CARD_WAIT - B:CARD_WAIT - B + 4] == bytes.fromhex("0132ecd1")
+img[CARD_WAIT - B:CARD_WAIT - B + 4] = bytes.fromhex("fa2aecd3")
 stock = open(sys.argv[1], "rb").read(); changed = [i for i in range(len(stock)) if stock[i] != img[i]]
-assert all(any(a <= i + B < a + n for a, n in ((RX_POINTER, 4), (MAIN_CALL, 4), (DIN_VECTOR, 4), (MIDI_OUT, 6), (START, 4), (FLUSH, 4), (CARD_CHECK, 4), (KNOB_CALL, 4), (TICK_VECTOR, 4), (NOTE_JUMP, 4), (SESSION_CALL, 4), (NEW_CALL, 4), (PROJECT_CALL, 4), (TOOLS_KNOB, 4))) for i in changed)
+assert all(any(a <= i + B < a + n for a, n in ((RX_POINTER, 4), (MAIN_CALL, 4), (DIN_VECTOR, 4), (MIDI_OUT, 6), (START, 4), (FLUSH, 4), (CARD_CHECK, 4), (KNOB_CALL, 4), (TICK_VECTOR, 4), (NOTE_JUMP, 4), (SESSION_CALL, 4), (NEW_CALL, 4), (PROJECT_CALL, 4), (TOOLS_KNOB, 4), (CARD_WAIT, 4), *((at, 4) for at in SETTINGS_CALLS))) for i in changed)
 open(sys.argv[2], "wb").write(img)
 print(f"SHA-256 {hashlib.sha256(img).hexdigest()}")
 print(f"code {len(code)} bytes at {CODE:#x}; image {len(img)}; free flash left {0x100000 - len(img)}; rx {entry['rx']:#x} main {entry['main_hook']:#x}")

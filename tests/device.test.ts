@@ -30,9 +30,9 @@ describe("messages, against the firmware", () => {
     expect(screenAnswer(whole)).toMatchObject({ piece: { x: expect.any(Number) } });
     for (let n = 6; n < whole.length - 1; n += 3) expect(screenAnswer(Uint8Array.from([...whole.subarray(0, n), 0xf7]))).toBe("damaged");
   });
-  it("the firmware's README is about this version: its checksum, and a row for what came with it", () => {
+  it("the firmware's README is about this version: its checksum, and how it differs from the maker's", () => {
     const text = readFileSync("firmware/README.md", "utf8");
-    expect(text).toContain(patch.result.sha256); expect(text).toMatch(new RegExp(`\\| v0\\.${patch.version} \\|`));
+    expect(text).toContain(patch.result.sha256); expect(text).toContain(`## disk0rd v0.${patch.version} against ISLA's build`);
   });
   it("draws the whole screen", async () => {
     const all = new Uint16Array(WIDTH * HEIGHT).fill(0xffff);
@@ -89,7 +89,7 @@ describe("knob banks, against the files that were loaded on a unit", () => {
 describe("the patch", () => {
   it("is ours: a few bytes in the maker's file, the rest behind it", () => {
     const inside = patch.edits.filter(([at]) => (at as number) < patch.maker.size);
-    expect(inside.reduce((n, [, h]) => n + (h as string).length / 2, 0)).toBeLessThanOrEqual(48);
+    expect(inside.reduce((n, [, h]) => n + (h as string).length / 2, 0)).toBeLessThanOrEqual(64);
     expect(patch.edits.length - inside.length).toBe(1);
   });
   it("refuses another file", async () => {
