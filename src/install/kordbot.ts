@@ -36,13 +36,17 @@ export async function backup(chip: Chip, tell: Tell = () => undefined): Promise<
   return a;
 }
 
-/** `other`: another firmware, or a job that broke off; the two can't always be told apart, so the page names both. */
+/** `near`: the maker's code with ours put into it, but not this version of ours, or a job that broke off near its end. `other`: another firmware, or a job
+ *  that broke off earlier; the two can't always be told apart, so the page names both. */
 export type Found = "maker" | "ours" | "near" | "other";
-/** What a unit holds. `maker`: the checked maker's file; `ours`: its patched image; `near`: the same up to
- *  `codeAt`, where our own code begins: another version of ours, or a job that broke off near its end. */
-export function whatIs(flash: Uint8Array, maker: Uint8Array, ours: Uint8Array, codeAt: number): Found {
+/** What a unit holds. `edits`: where our bytes go in the maker's code. They differ a little from version to version, so a few bytes round each don't count. */
+export function whatIs(flash: Uint8Array, maker: Uint8Array, ours: Uint8Array, edits: readonly number[]): Found {
   const holds = (image: Uint8Array) => same(flash.subarray(0, image.length), image);
-  return holds(maker) ? "maker" : holds(ours) ? "ours" : holds(ours.subarray(0, codeAt)) ? "near" : "other";
+  if (holds(maker)) return flash.subarray(maker.length).every((v) => v === 0xff) ? "maker" : "near";
+  if (holds(ours)) return "ours";
+  const ground = maker.slice();
+  for (const at of edits) for (let k = Math.max(0, at - 4); k < Math.min(at + 8, maker.length); k++) ground[k] = flash[k]!;
+  return holds(ground) ? "near" : "other";
 }
 
 /** Says of every accident whether anything had been changed by then. */

@@ -5,6 +5,7 @@ import patch from "../firmware/patch.json";
 import vectors from "../vectors/messages.json";
 import { LayoutError, nameFault, write, type Layout } from "../src/device/kbs.js";
 import { apply, fromHex, PatchError, sha256, type Patch } from "../src/device/patch.js";
+import { whatIs } from "../src/install/kordbot.js";
 import { decode, encode, HEIGHT, rgb, WIDTH, type Request } from "../src/device/protocol.js";
 
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
@@ -82,6 +83,11 @@ describe("the patch", () => {
     const out = await apply(patch as Patch, new Uint8Array(readFileSync(own!)));
     expect(await sha256(out)).toBe(patch.result.sha256);
     expect(Buffer.from(out).includes("CUTOFF\0")).toBe(Buffer.from(readFileSync(own!)).includes("CUTOFF\0")); // nobody's knob banks are built in
+    // our earlier versions, if they are at hand too
+    for (const f of (process.env.DISK0RD_OLD ?? "").split(":").filter(Boolean)) {
+      const flash = new Uint8Array(0x100000).fill(0xff); flash.set(new Uint8Array(readFileSync(f)));
+      expect(whatIs(flash, new Uint8Array(readFileSync(own!)), out, patch.edits.map(([at]) => at as number)), f).toBe("near");
+    }
     const spoiled = structuredClone(patch) as Patch; spoiled.edits[0]![1] = "00".repeat(spoiled.edits[0]![1].length / 2);
     await expect(apply(spoiled, new Uint8Array(readFileSync(own!)))).rejects.toThrow(PatchError);
   });

@@ -23,7 +23,7 @@ const same = () => {
 describe("the page on the demo unit", () => {
   it("shows its screen and lights, and flips banks", async () => {
     m = new Model(); m.startDemo(LAYOUT.banks); await until(same);
-    expect(m.firmware).toMatchObject({ version: 7, can: 15 }); expect([m.lit(57), m.lit(56), m.lit(66), m.lit(67)]).toEqual([true, false, true, false]);
+    expect(m.firmware).toMatchObject({ version: 8, can: 15 }); expect([m.lit(57), m.lit(56), m.lit(66), m.lit(67)]).toEqual([true, false, true, false]);
     m.keys!.press(64); await until(() => m.unit!.bank === 1 && same() && m.lit(67));
     m.keys!.down(60); m.keys!.press(69); m.keys!.up(60); await until(() => m.unit!.bank === 3 && same());
     expect(m.keys!.state().down.size).toBe(0);

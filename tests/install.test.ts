@@ -8,6 +8,7 @@ import { APP, backup, FLASH, install, LOADER_SECTOR, rightChip, whatIs } from ".
 const noise = (n: number, seed: number) => Uint8Array.from({ length: n }, () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 24);
 const maker = noise(300_001, 1);
 const ours = new Uint8Array(310_408).fill(0xff); ours.set(maker); ours.set([1, 0x20, 0, 0xbf], 0x54d6); ours.set([9, 9, 9], 0x80dc); ours.set(noise(5000, 2), 305_408);
+const EDITS = [0x54d6, 0x80dc];
 const loaders = [maker.slice(0, APP), ours.slice(0, APP)];
 const put = async (c: FakeChip, image: Uint8Array) => install(c.dfu(), c.sectors, image, await sha256(image), loaders);
 const holds = (c: FakeChip, image: Uint8Array) => Buffer.compare(c.flash.subarray(0, image.length), image) === 0;
@@ -25,12 +26,13 @@ describe("the update mode", () => {
 describe("on and off again", () => {
   it("there and back, and the first sector is never touched", async () => {
     const c = new FakeChip(maker), kept = await backup(c.dfu());
-    expect(whatIs(kept, maker, ours, 305_408)).toBe("maker");
-    await put(c, ours); expect(holds(c, ours)).toBe(true); expect(whatIs(c.flash, maker, ours, 305_408)).toBe("ours");
+    expect(whatIs(kept, maker, ours, EDITS)).toBe("maker");
+    await put(c, ours); expect(holds(c, ours)).toBe(true); expect(whatIs(c.flash, maker, ours, EDITS)).toBe("ours");
     expect(c.erased.at(-1)).toBe(FLASH + LOADER_SECTOR); // the boot loader last
-    c.flash[305_500]! ^= 1; expect(whatIs(c.flash, maker, ours, 305_408)).toBe("near"); c.flash[305_000]! ^= 1; expect(whatIs(c.flash, maker, ours, 305_408)).toBe("other");
+    c.flash[305_500]! ^= 1; c.flash[0x80dd]! ^= 5; c.flash[0x80df]! ^= 1; expect(whatIs(c.flash, maker, ours, EDITS)).toBe("near"); // another version: other bytes at our places too
+    c.flash[0x9000]! ^= 1; expect(whatIs(c.flash, maker, ours, EDITS)).toBe("other");
     await put(c, maker); expect(holds(c, maker)).toBe(true);
-    expect(c.erased).not.toContain(FLASH); expect(whatIs(c.flash, maker, ours, 305_408)).toBe("maker");
+    expect(c.erased).not.toContain(FLASH); expect(whatIs(c.flash, maker, ours, EDITS)).toBe("maker");
   });
   it("unplugged at any moment: doing it again finishes it", async () => {
     const whole = new FakeChip(maker); whole.left = 1e9; await put(whole, ours); const all = 1e9 - whole.left;
@@ -38,7 +40,7 @@ describe("on and off again", () => {
       const c = new FakeChip(maker); c.left = Math.floor((all * k) / 60);
       await expect(put(c, ours)).rejects.toThrow();
       expect(Buffer.compare(c.flash.subarray(0, LOADER_SECTOR), maker.subarray(0, LOADER_SECTOR))).toBe(0);
-      expect(whatIs(c.flash, maker, ours, 305_408) === "ours").toBe(holds(c, ours)); // unplugged in the last check, it is finished
+      expect(whatIs(c.flash, maker, ours, EDITS) === "ours").toBe(holds(c, ours)); // unplugged in the last check, it is finished
       c.left = Infinity; await put(c, ours); expect(holds(c, ours)).toBe(true);
     }
     for (let left = all - 40; left < all; left++) { const c = new FakeChip(maker); c.left = left; await expect(put(c, ours)).rejects.toThrow(); c.left = Infinity; await put(c, maker); expect(holds(c, maker)).toBe(true); }

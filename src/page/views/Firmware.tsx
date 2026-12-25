@@ -13,12 +13,12 @@ import { useModel, type Model } from "../model.js";
 
 const patch = patchFile as unknown as Patch;
 export const MAKER_FILE = "https://islaelectronics.com/firmware/kordbot/kordbot-combo.bin", UPDATER = "https://islaelectronics.com/support/kordbot-firmware-updater";
-interface Files { maker: Uint8Array; ours: Uint8Array; codeAt: number }
+interface Files { maker: Uint8Array; ours: Uint8Array; edits: number[] }
 /** Files of our own for the pretend unit: nothing of the maker's. */
 const pretend = (): Files => {
   let s = 7; const maker = Uint8Array.from({ length: 200_000 }, () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) >>> 24);
   const ours = new Uint8Array(210_000).fill(0xff); ours.set(maker); ours.set([1, 32, 0, 191], 0x54d6); ours.fill(0x42, 205_000);
-  return { maker, ours, codeAt: 205_000 };
+  return { maker, ours, edits: [0x54d6] };
 };
 const WORDS: Record<Step, string> = { backup: "Reading your KordBot, twice", check: "Checking its start-up part", erase: "Clearing the old firmware", write: "Writing", verify: "Reading it back", loader: "The start-up part, last" };
 const kind = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -47,7 +47,7 @@ export function Firmware({ m, layout }: { m: Model; layout: Layout }) {
   const choose = async (f: File | undefined) => {
     if (!f) return;
     setAt({ words: "Checking the file", part: 0 });
-    try { const maker = new Uint8Array(await f.arrayBuffer()), ours = await apply(patch, maker); setFiles({ maker, ours, codeAt: patch.edits.at(-1)![0] }); say({ text: "That is the right file. Our version was made from it and checked, on this computer.", bad: false }); }
+    try { const maker = new Uint8Array(await f.arrayBuffer()), ours = await apply(patch, maker); setFiles({ maker, ours, edits: patch.edits.map(([at]) => at) }); say({ text: "That is the right file. Our version was made from it and checked, on this computer.", bad: false }); }
     catch (e) { setFiles(null); say({ text: `${kind(e)} The page needs the file of 5 October 2026 exactly.`, bad: true }); }
     setAt(null);
   };
@@ -59,7 +59,7 @@ export function Firmware({ m, layout }: { m: Model; layout: Layout }) {
       unit.current = { chip: fake.current.dfu(() => new Promise((r) => setTimeout(r, 1))), sectors: fake.current.sectors, close: async () => undefined };
     } else unit.current = await open();
     const all = await backup(unit.current.chip, tell);
-    const what = whatIs(all, files!.maker, files!.ours, files!.codeAt);
+    const what = whatIs(all, files!.maker, files!.ours, files!.edits);
     setFound(what);
     if (demo) setKept(true); else saved.current = all;
   });
@@ -107,7 +107,7 @@ export function Firmware({ m, layout }: { m: Model; layout: Layout }) {
       <h3>5. Update mode, and a backup</h3>
       <ol><li>Unplug the KordBot.</li><li>Hold the small button in the hole underneath, plug it in, and let go. The screen stays dark: that is right.</li><li>{demo ? "Press the button here." : "Press the button here and choose \"STM32 BOOTLOADER\" in the browser's list. The page reads the whole memory twice. Then save it as a file, and keep that file."}</li></ol>
       <button id="fw-find" class="main" disabled={busy || !files || !risk} onClick={() => { if (!demo && m.mode === "unit") void m.disconnect(); void find(); }}>{demo ? "Read the pretend KordBot" : "Find my KordBot and back it up"}</button>
-      {found && <p id="fw-found">It holds: <b>{{ maker: "the maker's firmware of 5 October 2026", ours: called(patch.version), near: "another version of disk0rd", other: "something else" }[found]}</b>.{found === "near" ? " Or a job that broke off near its end. Either way, go on with step 6." : found === "other" ? " Either another version of the maker's, or a job that broke off. If it broke off, go on. If not, put the maker's version of 5 October on first, with their updater." : ""} {kept && !demo ? "The backup is saved." : ""}</p>}
+      {found && <p id="fw-found">It holds: <b>{{ maker: "the maker's firmware of 5 October 2026", ours: called(patch.version), near: "another version of disk0rd", other: "something else" }[found]}</b>.{found === "near" ? " Or a job that broke off near its end. Either way, go on: save the backup, then step 6." : found === "other" ? " Either another version of the maker's, or a job that broke off. If it broke off, go on. If not, put the maker's version of 5 October on first, with their updater." : ""} {kept && !demo ? "The backup is saved." : ""}</p>}
       {found && !demo && <div class="row"><button id="fw-save" class={kept ? "" : "main"} disabled={busy} onClick={() => void save()}>{kept ? "Save the backup again" : "Save the backup"}</button>{asked && <label class="check"><input id="fw-have" type="checkbox" checked={kept} onChange={(e) => setKept(e.currentTarget.checked)} /> I have the file; its size is 1,048,576 bytes</label>}</div>}
       <h3>6. Write</h3>
       <p>Leave it plugged in until the page says so. It takes a few minutes. If it breaks off, do step 5 again and then this one: that finishes the job.</p>
