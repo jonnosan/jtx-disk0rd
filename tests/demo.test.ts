@@ -4,7 +4,6 @@ import { DemoUnit } from "../src/demo/unit.js";
 import type { Layout } from "../src/device/kbs.js";
 import { describe as means } from "../src/device/meaning.js";
 import { PORT, rgb } from "../src/device/protocol.js";
-import { banksBlock } from "../src/device/image.js";
 import { write } from "../src/device/kbs.js";
 import { fault } from "../src/page/layout.js";
 import { Model } from "../src/page/model.js";
@@ -24,7 +23,7 @@ const same = () => {
 describe("the page on the demo unit", () => {
   it("shows its screen and lights, and flips banks", async () => {
     m = new Model(); m.startDemo(LAYOUT.banks); await until(same);
-    expect(m.firmware).toMatchObject({ version: 6, can: 15 }); expect([m.lit(57), m.lit(56), m.lit(66), m.lit(67)]).toEqual([true, false, true, false]);
+    expect(m.firmware).toMatchObject({ version: 7, can: 15 }); expect([m.lit(57), m.lit(56), m.lit(66), m.lit(67)]).toEqual([true, false, true, false]);
     m.keys!.press(64); await until(() => m.unit!.bank === 1 && same() && m.lit(67));
     m.keys!.down(60); m.keys!.press(69); m.keys!.up(60); await until(() => m.unit!.bank === 3 && same());
     expect(m.keys!.state().down.size).toBe(0);
@@ -83,6 +82,6 @@ describe("knob bank tables from anywhere", () => {
   const b = (o: object) => ({ banks: [{ name: "AB", channel: 1, knobs: [{ label: "XY", cc: 1 }], ...o }], favourites: [] });
   it("refuses what can't be written, and what it takes can be", () => {
     for (const x of [null, 3, [], {}, b({ knobs: [] }), b({ name: "A" }), b({ channel: 0 }), b({ channel: "9" }), b({ knobs: [{ label: "XY", cc: 120 }] }), b({ knobs: Array(5).fill({ label: "XY", cc: 1 }) }), { ...b({}), favourites: [[0, 1]] }, { ...b({}), favourites: [[1, 0]] }, { ...b({}), favourites: "x" }]) expect(fault(x), JSON.stringify(x)).not.toBeNull();
-    for (const x of [b({}), { ...b({}), favourites: Array(7).fill([0, 0]) }, ...banks.map((q) => q.layout)] as Layout[]) { expect(fault(x)).toBeNull(); expect(() => (write(x), banksBlock(x))).not.toThrow(); }
+    for (const x of [b({}), { ...b({}), favourites: Array(7).fill([0, 0]) }, ...banks.map((q) => q.layout)] as Layout[]) { expect(fault(x)).toBeNull(); expect(() => write(x)).not.toThrow(); }
   });
 });

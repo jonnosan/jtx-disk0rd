@@ -13,7 +13,7 @@ for (const [w, h] of [[1280, 768], [390, 780]]) {
   const wide = async (n) => check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} ${n}: nothing sticks out sideways`);
   const waits = async (fn, what, ms = 30000) => { try { await page.waitForFunction(fn, null, { timeout: ms }); check(true, `${w} ${what}`); } catch { check(false, `${w} ${what}`); } };
   await page.goto(url); await shot("0-start"); await wide("start");
-  await page.click("#demo"); await waits(() => document.querySelector("#version")?.textContent.includes("6"), "the demo unit answers");
+  await page.click("#demo"); await waits(() => document.querySelector("#version")?.textContent.includes("7"), "the demo unit answers");
   await waits(() => document.querySelectorAll(".panel path").length > 5, "its screen is drawn"); await page.waitForTimeout(300); await shot("1-demo");
   const key = (name) => page.locator(`.panel [aria-label^="${name}"]`).first(), art = () => page.evaluate(() => [...document.querySelectorAll(".panel path")].map((p) => p.getAttribute("d")).join("").length);
   const before = await art(); await key("Next").click(); await page.waitForTimeout(400); check((await art()) !== before, `${w} > changes the screen`); await shot("2-bank2");

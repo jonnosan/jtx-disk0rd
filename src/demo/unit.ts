@@ -37,7 +37,7 @@ export class DemoUnit extends Simulator {
     this.quiet = 0;
     const op = m[4]!, p = m.subarray(5, -1), say = (...b: number[]) => Uint8Array.from([...HEADER, ...b, 0xf7]), no = (why: number) => say(0x7f, op, why);
     switch (op) {
-      case 0x00: return p.length ? no(1) : say(0x01, 0x4b, 0x42, 6, 15);
+      case 0x00: return p.length ? no(1) : say(0x01, 0x4b, 0x42, 7, 15);
       case 0x70: return p.length !== 1 ? no(1) : (p[0] ? this.shown.fill(0xffff) : 0, say(0x71, ...this.piece()));
       case 0x78: return say(0x79, +this.now.some((c, i) => c !== this.shown[i]), +this.playing, ...this.lights());
       case 0x72: case 0x74:

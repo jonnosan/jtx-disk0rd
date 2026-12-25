@@ -5,7 +5,7 @@ export const WIDTH = 320, HEIGHT = 240;
 export const PORT = { usb: 1, din: 2, both: 3 } as const;
 /** Knob steps in one message. */
 export const MOST_STEPS = 8;
-/** What a unit says it can do (the ping's last byte; from version 5; banks: built-in knob banks, from 6). */
+/** What a unit says it can do (the ping's last byte; from version 5; banks: can start with knob banks built in, from 6; none are, here). */
 export const CAN = { monitor: 1, librarian: 2, panel: 4, banks: 8 } as const;
 
 const wide = (n: number) => [(n >> 7) & 127, n & 127];

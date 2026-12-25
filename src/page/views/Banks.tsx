@@ -3,7 +3,7 @@ import { write, type Layout } from "../../device/kbs.js";
 import { download, EXAMPLES, fault } from "../layout.js";
 import type { Model } from "../model.js";
 
-export function Banks({ m, layout, change, install }: { m: Model; layout: Layout; change: (l: Layout) => void; install: () => void }) {
+export function Banks({ m, layout, change }: { m: Model; layout: Layout; change: (l: Layout) => void }) {
   const [said, say] = useState("");
   const edit = (fn: (l: Layout) => void) => { const l = structuredClone(layout); fn(l); l.favourites = l.favourites.filter(([b, k]) => l.banks[b]?.knobs[k]); change(l); say(""); };
   const bad = fault(layout);
@@ -45,11 +45,8 @@ export function Banks({ m, layout, change, install }: { m: Model; layout: Layout
       <h2>Onto the KordBot</h2>
       <div class="ways">
         <div class="way"><h3>As a file on its card</h3>
-          <p>Works with the maker's firmware too. Put the file in the card's <code>sequences</code> folder, then on the KordBot: F2, Load/Save Seq, Load Sequence. Your present sequence is replaced, so save it first.</p>
+          <p>Works with the maker's firmware too. Put the file in the card's <code>sequences</code> folder, then on the KordBot: F2, Load/Save Seq, Load Sequence. Your present sequence is replaced, so save it first. The KordBot remembers the banks on its card from then on.</p>
           <button class="main" id="kbs" disabled={!!bad} onClick={() => { download("KNOBS.kbs", write(layout)); say("Saved KNOBS.kbs to your downloads."); }}>Save the KordBot file</button></div>
-        <div class="way"><h3>Built into the firmware <span class="tag">untested on a unit through this page</span></h3>
-          <p>The KordBot then starts with these banks by itself, with no card in it.</p>
-          <button disabled={!!bad} onClick={install}>Go to Firmware</button></div>
         <div class="way"><h3>On the demo unit</h3><button id="demo-banks" disabled={!!bad} onClick={() => m.startDemo(layout.banks)}>{m.mode === "unit" ? "Disconnect, and try them on the demo unit" : "Try them on the demo unit"}</button></div>
       </div>
       <h2>Keep them</h2>

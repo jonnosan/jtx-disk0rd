@@ -6,7 +6,7 @@ An independent project, not made or endorsed by ISLA Electronics. Nothing of the
 
 ## What it does
 
-- **Knob banks.** Up to six banks of four named knobs, each with its CC number, on the KordBot's own screen. They can be saved as a file for the SD card, which works with the maker's firmware too, or built into the firmware, so that they are there at a start without a card.
+- **Knob banks.** Up to six banks of four named knobs, each with its CC number, on the KordBot's own screen. They are saved as a file for the SD card. This works with the maker's firmware too.
 - **Live panel.** The KordBot's screen, lights, keys and knobs in the browser, over USB.
 - **SysEx files.** The KordBot sends a file from the `SYX` folder of its card, or catches a dump onto it, on the MIDI sockets or USB.
 - **Cards.** Some SD cards stop the maker's start-up program for good (black screen). With disk0rd the KordBot starts with them.
@@ -28,11 +28,11 @@ Going back is the same, with the other button; ISLA's own updater does it too. T
 
 | What | On our KordBot | On the demo unit, or simulated |
 |---|---|---|
-| The firmware (version 6): starts with and without a card, knob banks, screen, lights, keys, knobs | yes, with our own tools | yes |
+| The firmware: starts with and without a card, screen, lights, keys, knobs | version 6 yes, with our own tools; version 7 not yet | yes |
 | SysEx: sending and catching | no | yes, in an emulator |
 | Knob banks as a file on the card | yes | yes |
 | The page connected to a unit | **no** | yes |
-| The page putting the firmware on, and going back | **no** (the same image, in the same order, was put on with `dfu-util`) | yes, with the cable pulled at 100 moments |
+| The page putting the firmware on, and going back | **no** (version 6 was put on in the same order with `dfu-util`) | yes, with the cable pulled at 100 moments |
 
 ## For developers
 

@@ -87,7 +87,7 @@ function App() {
         <nav role="tablist" aria-label="Views" id="views">{names.map((t, i) => (
           <button key={t} role="tab" id={`tab-${t}`} aria-selected={t === tab} tabIndex={t === tab ? 0 : -1} onClick={() => go(t)} onKeyDown={(e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const n = names[(i + d + names.length) % names.length]!; go(n); document.getElementById(`tab-${n}`)?.focus(); }}>{TABS[t]}</button>))}</nav>
         <div class="view" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-          {tab === "banks" ? <Banks m={m} layout={layout} change={(l) => { setLayout(l); if (!fault(l)) keep(l); }} install={firmware} />
+          {tab === "banks" ? <Banks m={m} layout={layout} change={(l) => { setLayout(l); if (!fault(l)) keep(l); }} />
             : tab === "sysex" ? <Sysex m={m} /> : tab === "firmware" ? null
             : tab === "log" ? <LogView log={m.log} what="the screen and the lights" about={() => `disk0rd page ${__PAGE_VERSION__}; ${m.firmware ? `firmware version ${m.firmware.version}${m.mode === "demo" ? ", demo unit" : ""}` : "no answer from a unit"}`} />
             : <Help version={__PAGE_VERSION__} firmware={firmware} />}

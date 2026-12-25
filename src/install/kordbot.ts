@@ -37,11 +37,12 @@ export async function backup(chip: Chip, tell: Tell = () => undefined): Promise<
 }
 
 /** `other`: another firmware, or a job that broke off; the two can't always be told apart, so the page names both. */
-export type Found = "maker" | "ours" | "other";
-/** What a unit holds. `maker`: the checked maker's file; `ours`: its patched image (any knob banks). */
-export function whatIs(flash: Uint8Array, maker: Uint8Array, ours: Uint8Array, banksAt: number): Found {
-  const holds = (image: Uint8Array, end = image.length) => same(flash.subarray(0, end), image.subarray(0, end));
-  return holds(maker) ? "maker" : holds(ours, banksAt) ? "ours" : "other";
+export type Found = "maker" | "ours" | "near" | "other";
+/** What a unit holds. `maker`: the checked maker's file; `ours`: its patched image; `near`: the same up to
+ *  `codeAt`, where our own code begins: another version of ours, or a job that broke off near its end. */
+export function whatIs(flash: Uint8Array, maker: Uint8Array, ours: Uint8Array, codeAt: number): Found {
+  const holds = (image: Uint8Array) => same(flash.subarray(0, image.length), image);
+  return holds(maker) ? "maker" : holds(ours) ? "ours" : holds(ours.subarray(0, codeAt)) ? "near" : "other";
 }
 
 /** Says of every accident whether anything had been changed by then. */

@@ -5,7 +5,6 @@ import patch from "../firmware/patch.json";
 import vectors from "../vectors/messages.json";
 import { LayoutError, nameFault, write, type Layout } from "../src/device/kbs.js";
 import { apply, fromHex, PatchError, sha256, type Patch } from "../src/device/patch.js";
-import { banksBlock, BANKS_AT, BANKS_SIZE, withBanks } from "../src/device/image.js";
 import { decode, encode, HEIGHT, rgb, WIDTH, type Request } from "../src/device/protocol.js";
 
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
@@ -82,12 +81,7 @@ describe("the patch", () => {
   it.skipIf(!own || !existsSync(own))("makes the maker's file into ours", async () => {
     const out = await apply(patch as Patch, new Uint8Array(readFileSync(own!)));
     expect(await sha256(out)).toBe(patch.result.sha256);
-    const vp303 = banks.find((b) => b.name === "vp303")!.layout as Layout, drums = banks.find((b) => b.name === "vp303drums")!.layout as Layout;
-    expect(hex(banksBlock(vp303))).toBe(hex(out.subarray(BANKS_AT, BANKS_AT + BANKS_SIZE)));
-    expect(await sha256(withBanks(out, vp303))).toBe(patch.result.sha256);
-    const other = withBanks(out, drums);
-    expect(hex(other.subarray(0, BANKS_AT))).toBe(hex(out.subarray(0, BANKS_AT)));
-    expect(await sha256(other)).not.toBe(patch.result.sha256);
+    expect(Buffer.from(out).includes("CUTOFF\0")).toBe(Buffer.from(readFileSync(own!)).includes("CUTOFF\0")); // nobody's knob banks are built in
     const spoiled = structuredClone(patch) as Patch; spoiled.edits[0]![1] = "00".repeat(spoiled.edits[0]![1].length / 2);
     await expect(apply(spoiled, new Uint8Array(readFileSync(own!)))).rejects.toThrow(PatchError);
   });
