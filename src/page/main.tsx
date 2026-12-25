@@ -13,6 +13,7 @@ import { Banks } from "./views/Banks.js";
 import { Chords } from "./views/Chords.js";
 import { Firmware } from "./views/Firmware.js";
 import { Help } from "./views/Help.js";
+import { BugReport, FirmwareSource, firmwareNow, pageNow, PageSource } from "./views/Links.js";
 import { Sysex } from "./views/Sysex.js";
 
 declare const __PAGE_VERSION__: string;
@@ -91,12 +92,12 @@ function App() {
         <div class="view" role="tabpanel" aria-labelledby={`tab-${tab}`}>
           {tab === "banks" ? <Banks m={m} layout={layout} change={(l) => { setLayout(l); if (!fault(l)) keep(l); }} />
             : tab === "chords" ? <Chords /> : tab === "sysex" ? <Sysex m={m} /> : tab === "firmware" ? null
-            : tab === "log" ? <LogView log={m.log} what="the screen and the lights" about={() => `disk0rd page ${__PAGE_VERSION__}; ${m.firmware ? `${called(m.firmware.version)}${m.mode === "demo" ? ", demo unit" : ""}` : "no answer from a unit"}`} />
-            : <Help version={__PAGE_VERSION__} firmware={firmware} />}
+            : tab === "log" ? <><LogView log={m.log} what="the screen and the lights" about={() => `${pageNow()}; ${firmwareNow(m)}`} /><p>Something wrong? Copy the log, then <BugReport m={m} /> and paste it there.</p></>
+            : <Help m={m} version={__PAGE_VERSION__} firmware={firmware} />}
           <div hidden={tab !== "firmware"}><Firmware m={m} layout={layout} /></div>{/* always there: a write goes on while another tab is looked at */}
         </div>
       </main>
-      <footer>An independent project, not made or endorsed by ISLA Electronics. <a href="https://github.com/jonnosan/jtx-disk0rd/tree/main/firmware" rel="noopener">Source of the firmware</a> · <a href="https://github.com/jonnosan/jtx-disk0rd" rel="noopener">source of this page</a></footer>
+      <footer><b><BugReport m={m}>Report a bug</BugReport></b> · Source code: <FirmwareSource>the firmware</FirmwareSource> · <PageSource>this page</PageSource>. An independent project, not made or endorsed by ISLA Electronics.</footer>
     </>
   );
 }

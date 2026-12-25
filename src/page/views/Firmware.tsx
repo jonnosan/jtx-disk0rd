@@ -10,6 +10,7 @@ import { APP, backup, install, whatIs, type Step } from "../../install/kordbot.j
 import { open, usbSupport, type Opened } from "../../install/webusb.js";
 import { download, toPanel } from "../layout.js";
 import { useModel, type Model } from "../model.js";
+import { BugReport, FirmwareSource } from "./Links.js";
 
 const patch = patchFile as unknown as Patch;
 export const MAKER_FILE = "https://islaelectronics.com/firmware/kordbot/kordbot-combo.bin", UPDATER = "https://islaelectronics.com/support/kordbot-firmware-updater";
@@ -95,7 +96,7 @@ export function Firmware({ m, layout }: { m: Model; layout: Layout }) {
         <li>You need: Chrome or Edge on a computer, the USB cable, a pin or paper clip. About ten minutes.</li>
         <li>On Windows, the update mode needs the WinUSB driver once; the maker's updater page explains it.</li></ul>
       <h3>2. What can go wrong</h3>
-      <p>If it is unplugged half way, the KordBot won't start until the job is done again. The update mode is built into its chip and stays reachable with the button underneath, whatever has gone wrong. This page never writes to the part of the memory it starts from first. <b>This page has put {called(patch.version)} on one real KordBot, ours, and taken an earlier version off again. It is at your own risk.</b> What disk0rd adds can be read and built by yourself: <a href="https://github.com/jonnosan/jtx-disk0rd/tree/main/firmware" rel="noopener">the source</a>.</p>
+      <p>If it is unplugged half way, the KordBot won't start until the job is done again. The update mode is built into its chip and stays reachable with the button underneath, whatever has gone wrong. This page never writes to the part of the memory it starts from first. <b>This page has put {called(patch.version)} on one real KordBot, ours, and taken an earlier version off again. It is at your own risk.</b> What disk0rd adds can be read and built by yourself: <FirmwareSource>the source</FirmwareSource>.</p>
       <label class="check"><input id="risk" type="checkbox" checked={risk} onChange={(e) => setRisk(e.currentTarget.checked)} /> I have read that.</label>
       <h3>3. Your own things</h3>
       <p>Your sequences, chords and settings are on the SD card. Take it out, copy it to the computer, and leave it out for now.</p>
@@ -128,6 +129,7 @@ export function Firmware({ m, layout }: { m: Model; layout: Layout }) {
         <tr><td>Dark only with a card in, on the maker's firmware</td><td>Some cards stop the maker's start-up program. Take the card out. disk0rd cures that</td></tr>
         <tr><td>"It isn't the right file"</td><td>The maker may have a newer one out. disk0rd is made for the one of 5 October 2026 and must be renewed first</td></tr>
       </tbody></table></div>
+      <p>Something else, or none of it helps? <BugReport m={m}>Report a bug</BugReport>, with what the page said and what the KordBot shows.</p>
     </>
   );
 }

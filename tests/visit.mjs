@@ -43,6 +43,9 @@ for (const [w, h] of [[1280, 768], [390, 780]]) {
   const source = 'a[href="https://github.com/jonnosan/jtx-disk0rd/tree/main/firmware"]';
   for (const t of ["banks", "chords", "sysex", "firmware", "log", "help"]) { await page.click(`#tab-${t}`); check(await page.locator(`footer ${source}`).isVisible(), `${w} ${t}: the firmware's source is linked in the footer`); }
   for (const t of ["firmware", "help"]) { await page.click(`#tab-${t}`); await waits(() => [...document.querySelectorAll('a[href$="/tree/main/firmware"]')].filter((a) => a.offsetParent).length === 2, `${t}: and in the text`); }
+  const bugs = (scope) => page.evaluate((x) => [...document.querySelectorAll(`${x} a[href^="https://github.com/jonnosan/jtx-disk0rd/issues/new?body="]`)].filter((a) => a.offsetParent && a.target === "_blank").map((a) => new URL(a.href).searchParams.get("body")), scope);
+  for (const t of ["banks", "chords", "sysex", "firmware", "log", "help"]) { await page.click(`#tab-${t}`); check((await bugs("footer")).length === 1, `${w} ${t}: a bug can be reported from the footer`); }
+  for (const t of ["firmware", "log", "help"]) { await page.click(`#tab-${t}`); await page.waitForTimeout(200); const b = await bugs("main"); check(b.length === 1 && /\*\*What happened:\*\*[^]*MIDI log[^]*Page: disk0rd page 0\.11\.0[^]*Firmware: disk0rd v0\.11, demo unit\nBrowser: Mozilla/.test(b[0]), `${w} ${t}: and in the text, with the versions filled in`); }
   await page.click("#disconnect"); await waits(() => document.querySelector("#link")?.textContent === "Not connected", "disconnected");
 }
 check(!errors.length, `no errors in the console ${errors.slice(0, 5).join(" | ")}`);

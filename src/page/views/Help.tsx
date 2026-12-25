@@ -1,4 +1,7 @@
-export function Help({ version, firmware }: { version: string; firmware: () => void }) {
+import type { Model } from "../model.js";
+import { BugReport, FirmwareSource } from "./Links.js";
+
+export function Help({ m, version, firmware }: { m: Model; version: string; firmware: () => void }) {
   const a = (href: string, t: string) => <a href={href} rel="noopener">{t}</a>;
   return (
     <>
@@ -22,13 +25,14 @@ export function Help({ version, firmware }: { version: string; firmware: () => v
       <ul><li>If the card ever gives an error, copy its files to a computer and format it. Don't just delete a file named <code>CATCH00.TMP</code> (or 01, 02 …) there: after an error it can share its place on the card with a good file.</li><li>The touch strip can't be played from the page.</li><li>Of the card, the page sees only the folder SYX.</li><li>It is made for the firmware of 5 October 2026 only.</li><li>The page can't hear what other devices send to the KordBot.</li></ul>
       <h2>Nothing happens?</h2>
       <ol><li>The maker's firmware never answers this page: see <button class="link" onClick={firmware}>Firmware</button>.</li><li>The wrong port: choose the KordBot's own for both directions.</li><li>A cable that only carries power.</li><li>Another program has the port, on Windows above all: close it.</li></ol>
+      <p>Still stuck, or something is wrong? <BugReport m={m}>Report a bug</BugReport> on GitHub (it needs a free account there). The form opens with this page's version, the firmware and your browser filled in; please add the MIDI log.</p>
       <h2>Credits</h2>
-      <ul><li>Made by Jonno Downes with Claude Code. MIT licence. Our firmware's source, with its build script, is <a href="https://github.com/jonnosan/jtx-disk0rd/tree/main/firmware" rel="noopener">on GitHub</a>.</li>
+      <ul><li>Made by Jonno Downes with Claude Code. MIT licence. Our firmware's source, with its build script, is <FirmwareSource>on GitHub</FirmwareSource>.</li>
         <li>The KordBot and its firmware are the work of {a("https://islaelectronics.com/", "ISLA Electronics")}. This is an independent project, not made or endorsed by them; none of their code is in this page. KordBot is their name.</li>
         <li>{a("https://github.com/devanlai/webdfu", "webdfu")} by Devan Lai (ISC) showed that a browser can use this chip's update mode.</li>
         <li>{a("https://preactjs.com/", "Preact")} (MIT), {a("https://github.com/jonnosan/jtx-panel-kit", "jtx-panel-kit")} (MIT).</li></ul>
       <h2>Privacy</h2>
-      <p>The page sends nothing anywhere. Your knob banks, chord banks and the names of the MIDI ports you chose are kept in this browser. Files you choose stay on your computer.</p>
+      <p>The page sends nothing anywhere (Report a bug opens GitHub, where you see what you send). Your knob banks, chord banks and the names of the MIDI ports you chose are kept in this browser. Files you choose stay on your computer.</p>
       <p class="muted">Page version {version}.</p>
     </>
   );
