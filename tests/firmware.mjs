@@ -1,0 +1,34 @@
+/** The real firmware steps of the built page, in Chrome, on simulated units behind WebUSB. Needs ISLA's own file: KORDBOT_COMBO=path node tests/firmware.mjs */
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { chromium } from "playwright-core";
+import { build, preview } from "vite";
+const file = process.env.KORDBOT_COMBO; if (!file) { console.log("skipped: set KORDBOT_COMBO"); process.exit(0); }
+const patch = JSON.parse(readFileSync("firmware/patch.json", "utf8")), maker = readFileSync(file).toString("base64");
+const made = await build({ configFile: false, logLevel: "error", build: { write: false, minify: false, lib: { entry: "tests/fakeusb.ts", formats: ["iife"], name: "fake" } } });
+const server = await preview({ preview: { port: 0 }, logLevel: "error" }), browser = await chromium.launch({ channel: "chrome", headless: true }), fails = [];
+const check = (ok, what) => { console.log(ok ? "ok  " : "FAIL", what); if (!ok) fails.push(what); };
+const page = await (await browser.newContext({ acceptDownloads: true })).newPage(); page.on("pageerror", (e) => check(false, `error in the page: ${e.message}`));
+await page.addInitScript({ content: [made].flat()[0].output[0].code }); await page.goto(`${server.resolvedUrls.local[0]}#firmware`);
+const has = async (sel, text, what) => { try { await page.waitForFunction(([s, x]) => document.querySelector(s)?.textContent.includes(x), [sel, text], { timeout: 60000 }); check(true, what); } catch { check(false, `${what}: ${await page.locator(sel).allInnerTexts()}`); } };
+const off = (id) => page.locator(id).isDisabled(), chip = (n) => page.evaluate(async (n) => { const c = t.units[n].chip, h = async (d) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", d))].map((x) => x.toString(16).padStart(2, "0")).join(""); return { erased: c.erased.length, all: await h(c.flash), ours: await h(c.flash.slice(0, 1044888)) }; }, n);
+const find = async () => { await page.click("#fw-find"); await page.waitForFunction(() => !document.querySelector("#fw-progress") && document.querySelector("#fw-found, #fw-said"), null, { timeout: 60000 }); };
+await page.evaluate((b) => { t.add(b); t.add(b, 0x20000); }, maker);
+await page.check("#risk"); await page.setInputFiles("#maker", file); await has("#fw-said", "right file", "the maker's file is taken");
+await find(); await has("#fw-said", "No unit was chosen", "no unit in the list");
+await page.evaluate(() => { t.now = 0; }); await find(); await has("#fw-found", "maker's firmware", "unit A is read");
+check(await off("#fw-on") && await off("#fw-off"), "nothing can be written before the backup is saved");
+await page.evaluate(() => { t.save = "cancel"; }); await page.click("#fw-save"); await page.waitForTimeout(100); check(await off("#fw-on"), "a cancelled save is no backup");
+await page.evaluate(() => { t.save = "fail"; }); const [d] = await Promise.all([page.waitForEvent("download"), page.click("#fw-save")]); check(readFileSync(await d.path()).length === 1048576 && await off("#fw-on"), "a failed save: sent to the downloads, and asked");
+await page.evaluate(() => { t.save = "ok"; }); await page.click("#fw-save"); await has("#fw-found", "backup is saved", "unit A's backup is saved"); check(!(await off("#fw-on")), "now it can be written");
+await page.evaluate(() => { t.now = 1; }); await find(); await has("#fw-found", "something else", "unit B, with other firmware, is read"); check(await off("#fw-on") && await off("#fw-off"), "unit A's backup doesn't count for unit B"); check((await chip(1)).erased === 0, "unit B is untouched");
+await page.evaluate(() => { t.now = 0; }); await find(); await page.click("#fw-save"); await has("#fw-found", "backup is saved", "back to unit A");
+await page.setInputFiles("#maker", { name: "x.bin", mimeType: "application/octet-stream", buffer: Buffer.alloc(9) }); await has("#fw-said", "isn't", "a wrong file is refused"); check(await off("#fw-on"), "and nothing can be written with it");
+await page.setInputFiles("#maker", file); await has("#fw-said", "right file", "the right file again");
+await page.evaluate(() => { t.units[0].chip.left = 700; }); await page.click("#fw-on"); await has("#fw-said", "steps 5 and 6", "the cable is pulled in the middle: it says what to do");
+await page.evaluate(() => { t.units[0].chip.left = Infinity; }); await find(); await page.click("#fw-save"); await has("#fw-found", "backup is saved", "read again"); await page.click("#fw-on");
+await page.click("#tab-sysex"); await page.evaluate(() => { const e = new Event("beforeunload", { cancelable: true }); dispatchEvent(e); t.asks = e.defaultPrevented; }); check(await page.evaluate(() => t.asks), "closing the tab asks first while it writes"); await page.click("#tab-firmware");
+await has("#fw-said", "right", "written"); check((await chip(0)).ours === patch.result.sha256, "unit A holds our image, every byte");
+await find(); await has("#fw-found", "disk0rd", "it is known as ours"); await page.click("#fw-save"); await has("#fw-found", "backup is saved", "saved"); await page.click("#fw-off"); await has("#fw-said", "right", "and back");
+const back = createHash("sha256").update(Buffer.concat([readFileSync(file), Buffer.alloc(1048576 - patch.maker.size, 0xff)])).digest("hex"); check((await chip(0)).all === back, "unit A is as it was, the whole flash"); check((await chip(1)).erased === 0, "unit B was never touched");
+await browser.close(); await new Promise((r) => server.httpServer.close(r)); console.log(fails.length ? `${fails.length} FAILED` : "firmware: ok"); process.exit(fails.length ? 1 : 0);

@@ -1,0 +1,27 @@
+{
+  "name": "jtx-disk0rd",
+  "version": "0.0.1",
+  "private": true,
+  "description": "disk0rd: firmware add-on and browser panel for the ISLA KordBot.",
+  "license": "MIT",
+  "author": "Jonno",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "jtx-panel-kit": "git+https://github.com/jonnosan/jtx-panel-kit.git#fe8b75f8857cf1944a47ed6942891640cf2e9aa9",
+    "preact": "11.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/w3c-web-usb": "1.0.14",
+    "playwright-core": "1.66.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

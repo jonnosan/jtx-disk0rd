@@ -1,0 +1,340 @@
+[
+ {
+  "name": "vp303",
+  "sha256": "c8e3b5b6622461c53661bfa7e415d7a6897d7042fc53b2265d3e71e80a9f5615",
+  "size": 38565,
+  "layout": {
+   "banks": [
+    {
+     "name": "303 MAIN",
+     "channel": 9,
+     "knobs": [
+      {
+       "label": "CUTOFF",
+       "cc": 70
+      },
+      {
+       "label": "RESO",
+       "cc": 71
+      },
+      {
+       "label": "ENVDEPTH",
+       "cc": 72
+      },
+      {
+       "label": "DECAY",
+       "cc": 73
+      }
+     ]
+    },
+    {
+     "name": "ACCENT",
+     "channel": 9,
+     "knobs": [
+      {
+       "label": "ACC LVL",
+       "cc": 80
+      },
+      {
+       "label": "ACC DPTH",
+       "cc": 83
+      },
+      {
+       "label": "ACC RISE",
+       "cc": 85
+      },
+      {
+       "label": "ACC FALL",
+       "cc": 84
+      }
+     ]
+    },
+    {
+     "name": "TONE",
+     "channel": 9,
+     "knobs": [
+      {
+       "label": "DRIVE",
+       "cc": 81
+      },
+      {
+       "label": "SAW/SQR",
+       "cc": 76
+      },
+      {
+       "label": "SLIDE",
+       "cc": 77
+      },
+      {
+       "label": "VOL DEC",
+       "cc": 79
+      }
+     ]
+    },
+    {
+     "name": "DELAY",
+     "channel": 9,
+     "knobs": [
+      {
+       "label": "DLY TIME",
+       "cc": 74
+      },
+      {
+       "label": "DLY FDBK",
+       "cc": 75
+      },
+      {
+       "label": "DLY LVL",
+       "cc": 86
+      },
+      {
+       "label": "DLY SYNC",
+       "cc": 114
+      }
+     ]
+    },
+    {
+     "name": "OSC 2",
+     "channel": 9,
+     "knobs": [
+      {
+       "label": "O2 LEVEL",
+       "cc": 95
+      },
+      {
+       "label": "O2 INTVL",
+       "cc": 90
+      },
+      {
+       "label": "O2 DETUN",
+       "cc": 94
+      },
+      {
+       "label": "O2 WAVE",
+       "cc": 89
+      }
+     ]
+    },
+    {
+     "name": "LFO 1",
+     "channel": 9,
+     "knobs": [
+      {
+       "label": "LFO DPTH",
+       "cc": 108
+      },
+      {
+       "label": "LFO RATE",
+       "cc": 107
+      },
+      {
+       "label": "LFO SHAP",
+       "cc": 106
+      },
+      {
+       "label": "LFO DEST",
+       "cc": 109
+      }
+     ]
+    }
+   ],
+   "favourites": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     2
+    ]
+   ]
+  }
+ },
+ {
+  "name": "vp303drums",
+  "sha256": "edca57f3079d6f510f7bf6752147969345262181eed503a83ba43a3d01fd7bb8",
+  "size": 38565,
+  "layout": {
+   "banks": [
+    {
+     "name": "303 MAIN",
+     "channel": 9,
+     "knobs": [
+      {
+       "label": "CUTOFF",
+       "cc": 70
+      },
+      {
+       "label": "RESO",
+       "cc": 71
+      },
+      {
+       "label": "ENVDEPTH",
+       "cc": 72
+      },
+      {
+       "label": "DECAY",
+       "cc": 73
+      }
+     ]
+    },
+    {
+     "name": "ACCENT",
+     "channel": 9,
+     "knobs": [
+      {
+       "label": "ACC LVL",
+       "cc": 80
+      },
+      {
+       "label": "ACC DPTH",
+       "cc": 83
+      },
+      {
+       "label": "ACC RISE",
+       "cc": 85
+      },
+      {
+       "label": "ACC FALL",
+       "cc": 84
+      }
+     ]
+    },
+    {
+     "name": "TONE",
+     "channel": 9,
+     "knobs": [
+      {
+       "label": "DRIVE",
+       "cc": 81
+      },
+      {
+       "label": "OSC LVL",
+       "cc": 78
+      },
+      {
+       "label": "SLIDE",
+       "cc": 77
+      },
+      {
+       "label": "VOL DEC",
+       "cc": 79
+      }
+     ]
+    },
+    {
+     "name": "KICK",
+     "channel": 10,
+     "knobs": [
+      {
+       "label": "BD LEVEL",
+       "cc": 20
+      },
+      {
+       "label": "BD TUNE",
+       "cc": 21
+      },
+      {
+       "label": "BD DECAY",
+       "cc": 22
+      }
+     ]
+    },
+    {
+     "name": "SNARE",
+     "channel": 10,
+     "knobs": [
+      {
+       "label": "SD LEVEL",
+       "cc": 24
+      },
+      {
+       "label": "SD TUNE",
+       "cc": 25
+      },
+      {
+       "label": "SD DECAY",
+       "cc": 26
+      },
+      {
+       "label": "SD NOISE",
+       "cc": 27
+      }
+     ]
+    },
+    {
+     "name": "HATS",
+     "channel": 10,
+     "knobs": [
+      {
+       "label": "HATS LVL",
+       "cc": 28
+      },
+      {
+       "label": "CH DECAY",
+       "cc": 29
+      },
+      {
+       "label": "OH LEVEL",
+       "cc": 30
+      },
+      {
+       "label": "OH DECAY",
+       "cc": 31
+      }
+     ]
+    }
+   ],
+   "favourites": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     5,
+     0
+    ]
+   ]
+  }
+ }
+]
