@@ -95,7 +95,7 @@ export function Firmware({ m, layout }: { m: Model; layout: Layout }) {
         <li>You need: Chrome or Edge on a computer, the USB cable, a pin or paper clip. About ten minutes.</li>
         <li>On Windows, the update mode needs the WinUSB driver once; the maker's updater page explains it.</li></ul>
       <h3>2. What can go wrong</h3>
-      <p>If it is unplugged half way, the KordBot won't start until the job is done again. The update mode is built into its chip and stays reachable with the button underneath, whatever has gone wrong. This page never writes to the part of the memory it starts from first. <b>This page has put {called(patch.version)} on one real KordBot, ours, and taken an earlier version off again. It is at your own risk.</b></p>
+      <p>If it is unplugged half way, the KordBot won't start until the job is done again. The update mode is built into its chip and stays reachable with the button underneath, whatever has gone wrong. This page never writes to the part of the memory it starts from first. <b>This page has put earlier versions of disk0rd on one real KordBot, ours, and taken disk0rd off again. {called(patch.version)} itself has only run in an emulator so far. It is at your own risk.</b></p>
       <label class="check"><input id="risk" type="checkbox" checked={risk} onChange={(e) => setRisk(e.currentTarget.checked)} /> I have read that.</label>
       <h3>3. Your own things</h3>
       <p>Your sequences, chords and settings are on the SD card. Take it out, copy it to the computer, and leave it out for now.</p>
