@@ -30,11 +30,11 @@ Going back is the same, with the other button; ISLA's own updater does it too. T
 |---|---|---|
 | The firmware: starts with and without a card, screen, lights, keys, knobs | yes (screen, lights, keys and knobs tried on v0.6) | yes |
 | SysEx: sending over USB, 47 KB, every byte | yes | yes, in an emulator |
-| SysEx: catching over USB | small dumps yes; v0.7 lost bytes of messages over 750 bytes from a Mac, v0.8 mends that and is **not yet** tried on a unit | yes, in an emulator |
+| SysEx: catching over USB | yes: 81 KB from a Mac, messages up to 40,000 bytes, every byte (v0.8; earlier versions lost bytes of messages over 750 bytes) | yes, in an emulator |
 | SysEx: sending on the MIDI sockets; catching there | it sends; what arrives at the other end **not yet** checked; catching **no** | yes, in an emulator |
 | Knob banks as a file on the card | yes | yes |
 | The page connected to a unit: screen, lights, keys, knobs, SysEx files, leaving in the middle of a catch | yes, v0.7 | yes |
-| The page putting the firmware on, and going back | putting it on: yes (v0.6 to v0.7, every byte checked after). Going back: **not yet** | yes, with the cable pulled at 100 moments |
+| The page putting the firmware on, and going back | putting it on: yes (v0.6 to v0.7 to v0.8, every byte checked after). Going back: **not yet** | yes, with the cable pulled at 100 moments |
 
 ## For developers
 
