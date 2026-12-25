@@ -96,7 +96,7 @@ function App() {
           <div hidden={tab !== "firmware"}><Firmware m={m} layout={layout} /></div>{/* always there: a write goes on while another tab is looked at */}
         </div>
       </main>
-      <footer>An independent project, not made or endorsed by ISLA Electronics.</footer>
+      <footer>An independent project, not made or endorsed by ISLA Electronics. <a href="https://github.com/jonnosan/jtx-disk0rd/tree/main/firmware" rel="noopener">Source of the firmware</a> · <a href="https://github.com/jonnosan/jtx-disk0rd" rel="noopener">source of this page</a></footer>
     </>
   );
 }

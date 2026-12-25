@@ -50,7 +50,7 @@ Going back is the same, with the other button; ISLA's own updater does it too. T
 
 | Folder | What it is |
 |---|---|
-| `firmware/` | `patch.json`: our bytes and where they go in the maker's file |
+| [`firmware/`](firmware/README.md) | **the source of the firmware**, its build script, and `patch.json`: our bytes and where they go in the maker's file |
 | `src/device/` | the messages, knob banks as a KordBot sequence file, chord banks as a KordBot bank file, the patching |
 | `src/install/` | the chip's update mode over WebUSB, and the order of writing |
 | `src/demo/` | the demo unit |
@@ -59,4 +59,4 @@ Going back is the same, with the other button; ISLA's own updater does it too. T
 
 `npm ci`, `npm test`, `npm run dev`; `npm run build && node tests/visit.mjs` goes through the page in Chrome. With `KORDBOT_COMBO=` and the path of ISLA's file the tests also check the finished image. `node tests/firmware.mjs` then goes through the real firmware steps on simulated units.
 
-MIT licence. Made by Jonno with Claude Code.
+MIT licence. Made by Jonno Downes with Claude Code.

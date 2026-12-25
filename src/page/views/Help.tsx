@@ -23,7 +23,7 @@ export function Help({ version, firmware }: { version: string; firmware: () => v
       <h2>Nothing happens?</h2>
       <ol><li>The maker's firmware never answers this page: see <button class="link" onClick={firmware}>Firmware</button>.</li><li>The wrong port: choose the KordBot's own for both directions.</li><li>A cable that only carries power.</li><li>Another program has the port, on Windows above all: close it.</li></ol>
       <h2>Credits</h2>
-      <ul><li>Made by Jonno with Claude Code. MIT licence.</li>
+      <ul><li>Made by Jonno Downes with Claude Code. MIT licence. Our firmware's source, with its build script, is <a href="https://github.com/jonnosan/jtx-disk0rd/tree/main/firmware" rel="noopener">on GitHub</a>.</li>
         <li>The KordBot and its firmware are the work of {a("https://islaelectronics.com/", "ISLA Electronics")}. This is an independent project, not made or endorsed by them; none of their code is in this page. KordBot is their name.</li>
         <li>{a("https://github.com/devanlai/webdfu", "webdfu")} by Devan Lai (ISC) showed that a browser can use this chip's update mode.</li>
         <li>{a("https://preactjs.com/", "Preact")} (MIT), {a("https://github.com/jonnosan/jtx-panel-kit", "jtx-panel-kit")} (MIT).</li></ul>

@@ -39,7 +39,11 @@ for (const [w, h] of [[1280, 768], [390, 780]]) {
   await waits(() => document.querySelector("#fw-said.bad")?.textContent.includes("steps 5 and 6"), "a pulled cable is said, with what to do"); await shot("6-broken", true); await page.click("#fw-find"); await waits(() => document.querySelector("#fw-found")?.textContent.includes("something else"), "what is left is found"); await page.click("#fw-on"); await page.click("#tab-help"); await page.waitForTimeout(150); await page.click("#tab-firmware"); // another tab in the middle of a write
   await waits(() => document.querySelector("#fw-said.ok")?.textContent.includes("right"), "done again, it is finished"); await page.locator("#fw-connect").scrollIntoViewIfNeeded(); await page.click("#fw-connect"); await waits(() => scrollY < 5 && document.querySelector("#fw-answer")?.textContent.includes("Connected: disk0rd v0.11"), "connecting from step 7 is answered there, and shows the panel"); await page.click("#fw-find"); await waits(() => document.querySelector("#fw-found")?.textContent.includes("disk0rd"), "it holds disk0rd"); await page.click("#fw-off");
   await waits(() => document.querySelector("#fw-said.ok")?.textContent.includes("right"), "and back again"); await shot("7-firmware", true); await wide("firmware");
-  await page.click("#tab-help"); await shot("8-help", true); await wide("help"); await page.click("#disconnect"); await waits(() => document.querySelector("#link")?.textContent === "Not connected", "disconnected");
+  await page.click("#tab-help"); await shot("8-help", true); await wide("help");
+  const source = 'a[href="https://github.com/jonnosan/jtx-disk0rd/tree/main/firmware"]';
+  for (const t of ["banks", "chords", "sysex", "firmware", "log", "help"]) { await page.click(`#tab-${t}`); check(await page.locator(`footer ${source}`).isVisible(), `${w} ${t}: the firmware's source is linked in the footer`); }
+  for (const t of ["firmware", "help"]) { await page.click(`#tab-${t}`); await waits(() => [...document.querySelectorAll('a[href$="/tree/main/firmware"]')].filter((a) => a.offsetParent).length === 2, `${t}: and in the text`); }
+  await page.click("#disconnect"); await waits(() => document.querySelector("#link")?.textContent === "Not connected", "disconnected");
 }
 check(!errors.length, `no errors in the console ${errors.slice(0, 5).join(" | ")}`);
 await browser.close(); await new Promise((r) => server.httpServer.close(r)); console.log(fails.length ? `${fails.length} FAILED` : "visit: ok"); process.exit(fails.length ? 1 : 0);
