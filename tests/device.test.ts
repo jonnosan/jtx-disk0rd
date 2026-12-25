@@ -30,6 +30,10 @@ describe("messages, against the firmware", () => {
     expect(screenAnswer(whole)).toMatchObject({ piece: { x: expect.any(Number) } });
     for (let n = 6; n < whole.length - 1; n += 3) expect(screenAnswer(Uint8Array.from([...whole.subarray(0, n), 0xf7]))).toBe("damaged");
   });
+  it("the firmware's README is about this version: its checksum, and a row for what came with it", () => {
+    const text = readFileSync("firmware/README.md", "utf8");
+    expect(text).toContain(patch.result.sha256); expect(text).toMatch(new RegExp(`\\| v0\\.${patch.version} \\|`));
+  });
   it("draws the whole screen", async () => {
     const all = new Uint16Array(WIDTH * HEIGHT).fill(0xffff);
     const pieces = said("screen").map((m) => decode(fromHex(m.in)));
