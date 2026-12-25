@@ -16,7 +16,7 @@ for (const [w, h] of [[1280, 768], [390, 780]]) {
   await page.click("#demo"); await waits(() => document.querySelector("#version")?.textContent === "disk0rd v0.7", "the demo unit answers");
   await waits(() => document.querySelectorAll(".panel path").length > 5, "its screen is drawn"); await page.waitForTimeout(300); await shot("1-demo");
   const key = (name) => page.locator(`.panel [aria-label^="${name}"]`).first(), art = () => page.evaluate(() => [...document.querySelectorAll(".panel path")].map((p) => p.getAttribute("d")).join("").length);
-  const before = await art(); await key("Next").click(); await page.waitForTimeout(400); check((await art()) !== before, `${w} > changes the screen`); await shot("2-bank2");
+  const before = await art(); await key("Plus arrow").click(); await page.waitForTimeout(400); check((await art()) !== before, `${w} the + arrow changes the screen`); await shot("2-bank2");
   const e5 = key("Knob E5"), b = await e5.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2, b.y - 40, { steps: 8 }); await page.mouse.up();
   await page.waitForTimeout(500); await page.click("#tab-log"); check((await page.locator(".log").innerText()).includes("turn knob E5 by 1"), `${w} the log has the knob in words`); check(!(await page.locator(".log").innerText()).includes("unknown"), `${w} nothing unknown in the log`); await shot("3-log"); await wide("log");
   await page.click("#tab-banks"); const [file] = await Promise.all([page.waitForEvent("download"), page.click("#kbs")]); check(file.suggestedFilename() === "KNOBS.kbs", `${w} the KordBot file is saved`); await shot("4-banks", true); await wide("banks");

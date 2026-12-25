@@ -14,7 +14,7 @@ export function Banks({ m, layout, change }: { m: Model; layout: Layout; change:
   return (
     <>
       <h2>Knob banks</h2>
-      <p>Four named knobs to a bank, up to six banks. The names stand on the KordBot's own screen above knobs E5 to E8; <b>&lt;</b> and <b>&gt;</b> flip the banks, or hold SHIFT and press M1 to M6.</p>
+      <p>Four named knobs to a bank, up to six banks. The names stand on the KordBot's own screen above knobs E5 to E8; the arrow keys <b>−</b> and <b>+</b> flip the banks, or hold SHIFT and press M1 to M6.</p>
       <div class="scroll"><table class="banks">
         <thead><tr><th>Bank</th><th>Channel</th>{[5, 6, 7, 8].map((n) => <th key={n}>E{n}: name, CC</th>)}<th></th></tr></thead>
         <tbody>{layout.banks.map((b, i) => (

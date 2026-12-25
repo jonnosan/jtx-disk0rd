@@ -20,8 +20,12 @@ footer { padding: 16px; color: var(--muted); border-top: 1px solid var(--line); 
 .ports { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: end; } .ports p { flex-basis: 100%; }
 /* the drawing of the unit: its own fixed colours */
 .panel { display: block; width: 100%; height: auto; max-height: calc(100vh - 170px); min-height: 150px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.panel .shape.body { fill: #e9ecef; } .panel .well { fill: #0a0b0d; } .panel .t { fill: #333a45; font-weight: 600; } .panel .t.own { fill: #c5ccd6; }
-.panel .control { cursor: pointer; outline: none; } .panel .key .cap { fill: #252932; stroke: #0c0e11; stroke-width: 2; } .panel .key .keytext { fill: #f0f2f5; font-weight: 700; } .panel .key.pad { touch-action: none; }
+.panel .shape.body { fill: #e9ecef; } .panel .well { fill: #0a0b0d; } .panel .t { fill: #333a45; font-weight: 600; } .panel .t.own { fill: #e8392f; }
+.panel .control { cursor: pointer; outline: none; } .panel .key .cap { fill: #252932; stroke: #0c0e11; stroke-width: 2; } .panel .key .keytext { fill: #f0f2f5; font-weight: 700; } .panel .key { touch-action: none; }
+/* as on the unit: round buttons, square pads, two triangles, and light as a red ring */
+.panel .key.plain > rect { rx: 50%; } .panel .key.plain[aria-label^="Pad M"] > rect { rx: 5px; }
+.panel .key[data-code="65"] > rect { clip-path: polygon(0 50%, 100% 0, 100% 100%); rx: 0; } .panel .key[data-code="64"] > rect { clip-path: polygon(100% 50%, 0 0, 0 100%); rx: 0; }
+.panel .key .glow { fill: none; stroke: #ff3a2f; stroke-width: 5; }
 .panel .key.down .cap { fill: #35b6ff; } .panel .key.down .keytext { fill: #00131f; } .panel .key .latch { fill: none; stroke: #ff9d2e; stroke-width: 5; } .panel .control:focus-visible .cap { stroke: #35b6ff; stroke-width: 5; }
 .panel .encoder { cursor: grab; touch-action: none; } .panel .encoder .ring { fill: #c3c9d1; } .panel .encoder .cap { fill: #252932; stroke: #0c0e11; stroke-width: 2; } .panel .encoder .pointer, .panel .encoder .mark { fill: #fff; stroke: #fff; } .panel .encoder.down .cap { fill: #35b6ff; } .panel .encoder text { fill: #333a45; font-weight: 700; }
 .panel.unlinked .control { pointer-events: none; opacity: .55; }

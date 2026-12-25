@@ -5,7 +5,7 @@ export function Help({ version, firmware }: { version: string; firmware: () => v
       <h2>Start</h2>
       <ul><li><b>With no KordBot:</b> press "Start the demo unit". Everything on the page works on it but the SD card and sound.</li>
         <li><b>With yours:</b> a USB cable from the KordBot to a computer, Chrome or Edge, "Connect my KordBot", and allow MIDI. It needs disk0rd on it (<button class="link" onClick={firmware}>Firmware</button>). Firefox may work; it hasn't been tried.</li>
-        <li><b>First things to do:</b> press F2 on the panel; flip the knob banks with &lt; and &gt;; drag E5 up and watch the name's value.</li></ul>
+        <li><b>First things to do:</b> press F2 on the panel; flip the knob banks with the arrow keys − and +; drag E5 up and watch the name's value.</li></ul>
       <h2>Controls</h2>
       <ul><li><b>Keys and pads:</b> click or tap; they stay down as long as you hold them. Shift+click holds SHIFT, ALT or X down until you press it again.</li>
         <li><b>Knobs:</b> drag up or down, or give one the focus and use the arrow keys or the wheel. Click to press.</li>

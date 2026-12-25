@@ -11,7 +11,7 @@ const ask = async (x: Exchange, r: Request) => {
   const a = await x(encode(r), done);
   if (a.op === "refused") throw new Error("The unit refused it");
 };
-export const NAMES: Record<number, string> = { 56: "F1", 57: "F2", 58: "F3", 59: "F4", 60: "SHIFT", 61: "ALT", 62: "Tick", 63: "X", 64: ">", 65: "<" };
+export const NAMES: Record<number, string> = { 56: "F1", 57: "F2", 58: "F3", 59: "F4", 60: "SHIFT", 61: "ALT", 62: "Tick", 63: "X", 64: "+ arrow", 65: "− arrow" };
 export const nameOf = (c: number) =>
   c >= 300 ? `E${c - 299}` : c >= 200 ? `E${c - 199}` : c >= 100 ? `E${c - 99}` : c >= 66 ? `M${c - 65}` : NAMES[c] ?? (c >= 24 ? `mod key ${c - 23}` : `piano key ${c + 1}`);
 
