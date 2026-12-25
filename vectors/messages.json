@@ -1,11 +1,11 @@
 {
- "from": "disk0rd version 8 in an emulator",
+ "from": "disk0rd version 9 in an emulator",
  "screen_sha256": "94cf1b219d1d4fb8052a71d14c8ab6a69c25cc22a761c3a1dc751ab6e0a8a946",
  "messages": [
   {
    "note": "ping",
    "out": "f07d4b4200f7",
-   "in": "f07d4b42014b42080ff7"
+   "in": "f07d4b42014b420917f7"
   },
   {
    "note": "screen",
@@ -213,9 +213,54 @@
    "in": "f07d4b426104000000000000f7"
   },
   {
+   "note": "first file",
+   "out": "f07d4b42680000f7",
+   "in": "f07d4b4269000000000009412e535958f7"
+  },
+  {
+   "note": "no more files",
+   "out": "f07d4b42680001f7",
+   "in": "f07d4b4269000000000000f7"
+  },
+  {
+   "note": "fetch",
+   "out": "f07d4b426a412e535958f7",
+   "in": "f07d4b426b000000000009060c05020802000cf7"
+  },
+  {
+   "note": "read",
+   "out": "f07d4b426c00000000000009f7",
+   "in": "f07d4b426d0f000403000100020f070f00040300050f07f7"
+  },
+  {
+   "note": "store",
+   "out": "f07d4b4258000000000a4e45572e535958f7",
+   "in": "f07d4b425900f7"
+  },
+  {
+   "note": "write",
+   "out": "f07d4b425a00000000000f00070d070e070e000100020003000400050f07f7",
+   "in": "f07d4b425b000d02090f0c0b04f7"
+  },
+  {
+   "note": "commit",
+   "out": "f07d4b425c000d02090f0c0b04f7",
+   "in": "f07d4b425900f7"
+  },
+  {
+   "note": "store again",
+   "out": "f07d4b425800000000094e45572e535958f7",
+   "in": "f07d4b42590ef7"
+  },
+  {
+   "note": "fetch none",
+   "out": "f07d4b426a4e4f4e452e535958f7",
+   "in": "f07d4b426b0400000000000000000000000000f7"
+  },
+  {
    "note": "save again: nothing kept",
    "out": "f07d4b4266f7",
-   "in": "f07d4b42630a483100000000f7"
+   "in": "f07d4b42630a684900000000f7"
   },
   {
    "note": "forget",

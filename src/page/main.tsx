@@ -10,6 +10,7 @@ import raw from "../panel.json" with { type: "json" };
 import { fault, keep, load } from "./layout.js";
 import { Model, useModel } from "./model.js";
 import { Banks } from "./views/Banks.js";
+import { Chords } from "./views/Chords.js";
 import { Firmware } from "./views/Firmware.js";
 import { Help } from "./views/Help.js";
 import { Sysex } from "./views/Sysex.js";
@@ -68,7 +69,7 @@ function Start({ layout, firmware }: { layout: Layout; firmware: () => void }) {
         <div class="way"><h3>My unit still has its original firmware</h3><p>What it is, how to put it on, and how to take it off again.</p><button id="stock" onClick={firmware}>Show me</button></div>
       </div></section>);
 }
-const TABS = { banks: "Knob banks", sysex: "SysEx files", firmware: "Firmware", log: "MIDI log", help: "Help" } as const;
+const TABS = { banks: "Knob banks", chords: "Chord banks", sysex: "SysEx files", firmware: "Firmware", log: "MIDI log", help: "Help" } as const;
 type Tab = keyof typeof TABS;
 function App() {
   useModel(m);
@@ -89,7 +90,7 @@ function App() {
           <button key={t} role="tab" id={`tab-${t}`} aria-selected={t === tab} tabIndex={t === tab ? 0 : -1} onClick={() => go(t)} onKeyDown={(e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const n = names[(i + d + names.length) % names.length]!; go(n); document.getElementById(`tab-${n}`)?.focus(); }}>{TABS[t]}</button>))}</nav>
         <div class="view" role="tabpanel" aria-labelledby={`tab-${tab}`}>
           {tab === "banks" ? <Banks m={m} layout={layout} change={(l) => { setLayout(l); if (!fault(l)) keep(l); }} />
-            : tab === "sysex" ? <Sysex m={m} /> : tab === "firmware" ? null
+            : tab === "chords" ? <Chords /> : tab === "sysex" ? <Sysex m={m} /> : tab === "firmware" ? null
             : tab === "log" ? <LogView log={m.log} what="the screen and the lights" about={() => `disk0rd page ${__PAGE_VERSION__}; ${m.firmware ? `${called(m.firmware.version)}${m.mode === "demo" ? ", demo unit" : ""}` : "no answer from a unit"}`} />
             : <Help version={__PAGE_VERSION__} firmware={firmware} />}
           <div hidden={tab !== "firmware"}><Firmware m={m} layout={layout} /></div>{/* always there: a write goes on while another tab is looked at */}

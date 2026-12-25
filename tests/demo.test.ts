@@ -3,8 +3,9 @@ import banks from "../vectors/banks.json";
 import { DemoUnit } from "../src/demo/unit.js";
 import type { Layout } from "../src/device/kbs.js";
 import { describe as means } from "../src/device/meaning.js";
-import { PORT, rgb } from "../src/device/protocol.js";
+import { goodName, PORT, rgb } from "../src/device/protocol.js";
 import { write } from "../src/device/kbs.js";
+import { cardName } from "../src/page/views/Sysex.js";
 import { fault } from "../src/page/layout.js";
 import { Model } from "../src/page/model.js";
 import vectors from "../vectors/messages.json";
@@ -23,7 +24,7 @@ const same = () => {
 describe("the page on the demo unit", () => {
   it("shows its screen and lights, and flips banks", async () => {
     m = new Model(); m.startDemo(LAYOUT.banks); await until(same);
-    expect(m.firmware).toMatchObject({ version: 8, can: 15 }); expect([m.lit(57), m.lit(56), m.lit(66), m.lit(67)]).toEqual([true, false, true, false]);
+    expect(m.firmware).toMatchObject({ version: 9, can: 23 }); expect([m.lit(57), m.lit(56), m.lit(66), m.lit(67)]).toEqual([true, false, true, false]);
     m.keys!.press(64); await until(() => m.unit!.bank === 1 && same() && m.lit(67));
     m.keys!.down(60); m.keys!.press(69); m.keys!.up(60); await until(() => m.unit!.bank === 3 && same());
     expect(m.keys!.state().down.size).toBe(0);
@@ -70,7 +71,57 @@ describe("the page on the demo unit", () => {
     expect(m.screen.over).toBe(true); expect(m.screen.palette.length).toBe(256);
     await until(() => m.screen.palette.length < 20 && same() && !m.screen.over, 6000);
   }, 8000);
-  it("says there is no card", async () => {
+  it("lists the card, and copies both ways", async () => {
+    m = new Model(); m.startDemo(LAYOUT.banks); await until(same);
+    await m.list(); expect(m.files!.map((f) => f.name)).toEqual(["DEMO BANK.SYX", "DEMO PATCH.SYX"]);
+    expect(await m.fetch("DEMO BANK.SYX")).toEqual(m.unit!.card.get("DEMO BANK.SYX")); expect(m.message).toBe("");
+    const x = Uint8Array.from({ length: 5000 }, (_, i) => (i ? (i === 4999 ? 0xf7 : i & 127) : 0xf0));
+    expect(await m.store("NEW ONE.SYX", x)).toBe(true); expect(m.unit!.card.get("NEW ONE.SYX")).toEqual(x); expect(m.files!.length).toBe(3);
+    expect(await m.store("new one.syx", x)).toBeUndefined(); expect(m.message).toContain("already");
+    for (const [n, d, why] of [["A/B", x, "name"], ["T.SYX", Uint8Array.from([1, 2]), "isn't SysEx"], ["B.SYX", new Uint8Array(100561).fill(0xf0), "too big"]] as const) { expect(await m.store(n, d)).toBeUndefined(); expect(m.message, n).toContain(why); }
+    expect(m.log.entries.length).toBeLessThan(40); // the pieces are counting lines
+    await m.library({ op: "catch", ports: PORT.din, quiet: 20 }); expect(m.files!.map((f) => f.name)).toContain("DUMP001.SYX");
+  });
+  it("notices a copy that arrives damaged, and one that is cut off", async () => {
+    m = new Model(); m.startDemo(LAYOUT.banks); await until(same);
+    const u = m.unit! as unknown as { answer(x: Uint8Array): Uint8Array | null }, say = u.answer.bind(u); let spoil = 0x6c;
+    u.answer = (x) => { const a = say(x); if (x[4] === spoil && a) a[5] = a[5]! ^ 1; return a; };
+    expect(await m.fetch("DEMO BANK.SYX")).toBeUndefined(); expect(m.message).toContain("damaged");
+    spoil = 0x5a; expect(await m.store("Q.SYX", Uint8Array.from([0xf0, 1, 0xf7]))).toBeUndefined(); expect(m.unit!.card.has("Q.SYX")).toBe(false);
+  });
+  it("says a file is saved when it is, though the card can't be read after", async () => {
+    m = new Model(); m.startDemo(LAYOUT.banks); await until(same); await m.list();
+    const u = m.unit! as unknown as { answer(x: Uint8Array): Uint8Array | null }, say = u.answer.bind(u); let lists = 0;
+    u.answer = (x) => (x[4] === 0x68 ? (lists++, Uint8Array.from([0xf0, 0x7d, 0x4b, 0x42, 0x69, 2, 0, 0, 0, 0, 0, 0xf7])) : say(x)); // busy
+    expect(await m.store("N1.SYX", Uint8Array.from([0xf0, 1, 0xf7]))).toBe(true); expect(await m.store("N2.SYX", Uint8Array.from([0xf0, 2, 0xf7]))).toBe(true);
+    expect([lists, m.files!.length, m.message]).toEqual([0, 4, ""]);
+    await m.list(); expect(m.message).toContain("playing"); expect(m.files!.length).toBe(4); expect(m.partly).toBe(false);
+  });
+  it("stops a copy when asked, and nothing is saved", async () => {
+    m = new Model(); m.startDemo(LAYOUT.banks); await until(same);
+    const u = m.unit!, out: number[] = [], send = u.send.bind(u); u.send = (x: Uint8Array) => { out.push(x[4]!); send(x); };
+    const x = new Uint8Array(20_000).fill(1); x[0] = 0xf0; x[19_999] = 0xf7; const p = m.store("LONG.SYX", x); await until(() => (m.progress?.done ?? 0) > 1000); m.cancel();
+    expect(await p).toBeUndefined(); expect(m.message).toContain("cancelled, nothing was saved"); expect(u.card.has("LONG.SYX")).toBe(false); expect(out).not.toContain(0x64); expect(out).not.toContain(0x5c);
+    for (let i = 0; i < 60; i++) u.card.set(`F${i}.SYX`, x); const l = m.list(); await until(() => (m.files?.length ?? 0) >= 20); m.cancel(); await l; expect(m.partly).toBe(true); await m.list(); expect([m.files!.length, m.partly]).toEqual([62, false]);
+  });
+  it("offers to save the dump that stands in the way of a copy", async () => {
+    m = new Model(); m.startDemo(LAYOUT.banks); await until(same);
+    const u = m.unit! as unknown as { answer(x: Uint8Array): Uint8Array | null }, say = u.answer.bind(u); let r = 13;
+    u.answer = (x) => (x[4] === 0x58 || x[4] === 0x5c ? Uint8Array.from([0xf0, 0x7d, 0x4b, 0x42, 0x59, x[4] === 0x58 && r !== 13 ? 0 : r, 0xf7]) : x[4] === 0x5a ? (say(Uint8Array.from([0xf0, 0x7d, 0x4b, 0x42, 0x58, 0, 0, 0, 0, 3, 81, 0xf7])), say(x)) : say(x));
+    await m.store("Q.SYX", Uint8Array.from([0xf0, 1, 0xf7])); expect(m.unsaved).toBe(true);
+    r = 11; await m.store("Q.SYX", Uint8Array.from([0xf0, 1, 0xf7])); expect(m.message).toContain("nothing was saved"); expect(m.message).not.toContain(".BAD");
+  });
+  it("doesn't say forgotten when the unit wouldn't", async () => {
+    m = new Model(); m.startDemo(LAYOUT.banks); await until(same); m.unsaved = true;
+    const u = m.unit! as unknown as { answer(x: Uint8Array): Uint8Array | null }, say = u.answer.bind(u); let r = 2;
+    u.answer = (x) => (x[4] === 0x67 ? Uint8Array.from([0xf0, 0x7d, 0x4b, 0x42, 0x63, r, 0, 0, 0, 0, 0, 0, 0xf7]) : say(x));
+    await m.library({ op: "forget" }); expect(m.unsaved).toBe(true); expect(m.message).toContain("playing"); r = 0; await m.library({ op: "forget" }); expect(m.unsaved).toBe(false); expect(m.message).toBe("Forgotten.");
+  });
+  it("makes names the card takes", () => {
+    const all = Array.from({ length: 127 }, (_, i) => String.fromCharCode(i)); expect(all.filter((c) => c >= " " && c <= "~" && !goodName(`A${c}B`)).join("")).toBe('"*/:<>?\\|');
+    for (const [a, b] of [["Bank 1.syx", "Bank 1.syx"], ['Größe: "A/B"?.syx', "Groe AB.syx"], [".hidden", "hidden"], ["x".repeat(60) + ".syx", "x".repeat(36) + ".syx"], ["日本.syx", "FILE.syx"]] as const) { expect(goodName(cardName(a)), cardName(a)).toBe(true); expect(cardName(a)).toBe(b); }
+  });
+  it("says there is no such file", async () => {
     m = new Model(); m.startDemo(LAYOUT.banks); await until(same);
     await m.library({ op: "send", name: "A.SYX", ports: 1 }); expect(m.message).toContain("no such file");
   });

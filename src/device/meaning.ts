@@ -6,9 +6,11 @@ import { called, decode, HEADER } from "./protocol.js";
 
 const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 export const RESULT_WORDS: Record<string, string> = {
-  ok: "done", cancelled: "cancelled", busy: "it is playing, or its MIDI Tools or file list is open; stop it, leave that page, wait two seconds and try again", "no-card": "there is no card in it", "no-file": "there is no such file on the card", "too-big": "too big", "not-sysex": "that file isn't SysEx",
-  firmware: "that file is a firmware update, so it isn't sent", card: "the card gave an error", line: "the cable or the other device gave out", nothing: "nothing came", damaged: "it came in damaged and was kept as .BAD", full: "there are 999 dumps on the card already; move some away", unsaved: "a caught dump isn't saved yet",
+  ok: "done", cancelled: "cancelled", busy: "it is playing, or its MIDI Tools, SysEx files or file list are open; stop it, leave that page, wait two seconds and try again", "no-card": "there is no card in it", "no-file": "there is no such file on the card", "too-big": "too big", "not-sysex": "that file isn't SysEx",
+  firmware: "that file is a firmware update, so it isn't sent", card: "the card gave an error", line: "the cable or the other device gave out", nothing: "nothing came", damaged: "it came in damaged and was kept as .BAD", full: "the card is full, or holds too many dumps; make room on it with a computer", unsaved: "a caught dump isn't saved yet", there: "there is a file of that name on the card already",
 };
+/** For a copy onto the card; a damaged CATCH is kept as .BAD, this isn't. */
+export const STORE_DAMAGED = "it arrived damaged and nothing was saved: try again";
 export function describe(dir: Direction, m: Uint8Array): Meaning {
   const s = m[0]!;
   if (s < 0xf0) {
@@ -28,6 +30,11 @@ export function describe(dir: Direction, m: Uint8Array): Meaning {
       case "done": return { text: "done" };
       case "listening": return { text: "listening: start the dump now" };
       case "sent": case "caught": return { text: `${r.op}: ${RESULT_WORDS[r.result]}, ${r.messages} messages, ${r.bytes} bytes${r.name ? `, ${r.name}` : ""}` };
+      case "entry": return { text: r.result !== "ok" ? RESULT_WORDS[r.result]! : r.name ? `on the card: ${r.name}, ${r.size} bytes` : "that is all on the card" };
+      case "fetched": return { text: r.result === "ok" ? `ready to copy, ${r.size} bytes` : RESULT_WORDS[r.result]! };
+      case "stored": return { text: r.result === "ok" ? "ready, or saved" : r.result === "damaged" ? STORE_DAMAGED : RESULT_WORDS[r.result]! };
+      case "data": return { text: "a piece of a file", group: "copying from the card", hidden: 5 };
+      case "wrote": return { text: "a piece arrived", group: "copying onto the card", hidden: 5 };
       case "refused": return { text: "refused" };
     }
   }
@@ -44,6 +51,12 @@ export function describe(dir: Direction, m: Uint8Array): Meaning {
     case 0x64: return { text: "cancel" };
     case 0x66: return { text: "save the caught dump again" };
     case 0x67: return { text: "forget the caught dump" };
+    case 0x68: return { text: "which file is next on the card?" };
+    case 0x6a: return { text: `get ${String.fromCharCode(...m.subarray(5, -1))} from the card` };
+    case 0x6c: return { text: "the next piece", group: "copying from the card", hidden: 5 };
+    case 0x58: return { text: `make room for ${String.fromCharCode(...m.subarray(10, -1))}` };
+    case 0x5a: return { text: "a piece of a file", group: "copying onto the card", hidden: 5 };
+    case 0x5c: return { text: "save it on the card" };
   }
   return { text: "unknown" };
 }

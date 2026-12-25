@@ -10,8 +10,8 @@ import { Session, type Exchange } from "jtx-panel-kit/src/core/session.js";
 import { DemoUnit } from "../demo/unit.js";
 import type { Layout } from "../device/kbs.js";
 import { done, sender } from "../device/keys.js";
-import { describe, RESULT_WORDS } from "../device/meaning.js";
-import { CAN, decode, encode, type Reply } from "../device/protocol.js";
+import { describe, RESULT_WORDS, STORE_DAMAGED } from "../device/meaning.js";
+import { BLOCK, CAN, crc32, decode, encode, goodName, MOST, type Reply } from "../device/protocol.js";
 import { UnitScreen } from "../device/screen.js";
 import panel from "../panel.json" with { type: "json" };
 
@@ -20,6 +20,9 @@ type Topic = "state" | "screen";
 const REMEMBER = "disk0rd-ports";
 const remembered = (): Partial<Record<Side, string>> => { try { return JSON.parse(localStorage.getItem(REMEMBER) ?? "{}") as Partial<Record<Side, string>>; } catch { return {}; } };
 const wants = <K extends Reply["op"]>(...ops: K[]) => (m: Uint8Array) => { const r = decode(m); return r && (ops as string[]).includes(r.op) ? (r as Extract<Reply, { op: K }>) : undefined; };
+
+/** What the unit answered instead of doing it. */
+class Said extends Error { constructor(readonly result: string, words?: string) { super(words ?? RESULT_WORDS[result] ?? "the unit refused it"); } }
 
 export class Model {
   mode: "none" | "demo" | "unit" = "none";
@@ -34,6 +37,15 @@ export class Model {
   playing = false;
   /** the whole screen was read since the unit last answered */
   fresh = false;
+  /** the card's SYX folder, or null: not looked at yet */
+  files: { name: string; size: number }[] | null = null;
+  /** the list isn't whole: it was cancelled, or the card gave an error */
+  partly = false;
+  /** it was read once by itself since the unit was connected; after that only when asked */
+  listed = false;
+  /** Cancel was pressed: also asked between two files of one choice */
+  stopped = false;
+  progress: { done: number; of: number } | null = null;
   /** a caught dump is still only in the unit's memory */
   unsaved = false;
   /** SEND or CATCH is running on the unit */
@@ -49,6 +61,7 @@ export class Model {
   tell(t: Topic = "state") { for (const e of [...this.ears[t]]) e(); }
   get linked() { return this.session?.status.phase === "ready"; }
   /** an older version of ours has no screen or keys for the page */
+  get hasFiles() { return this.linked && !!this.firmware && (this.firmware.can & CAN.files) !== 0; }
   get panels() { return !!this.firmware && (this.firmware.can & CAN.panel) !== 0; }
   /** light of a panel code: 0 to 63 by key number, the pads by theirs */
   lit(code: number) {
@@ -138,19 +151,88 @@ export class Model {
         this.working = r.op === "send" || r.op === "catch";
         try { return await x(encode(r), wants("sent", "caught", "refused"), 15 * 60_000); } finally { if (this.session === s) this.working = false; }
       });
-      if (r.op === "forget" && a.op === "caught") { this.unsaved = false; return this.say("Forgotten."); }
+      if (r.op === "forget" && a.op === "caught" && a.result === "ok") { this.unsaved = false; return this.say("Forgotten."); }
       if (a.op !== "refused") {
         const stuck = ["card", "no-card", "busy", "full"].includes(a.result);
         // with a dump still held the unit may say "no card" or "busy" before it says so: that doesn't make it saved
         this.unsaved = a.result === "unsaved" || (stuck && (this.unsaved || r.op === "save" || (a.op === "caught" && a.bytes > 0)));
       }
-      this.say(a.op === "refused" ? "The KordBot refused that." : `${a.op === "sent" ? "Sending" : "Catching"}: ${RESULT_WORDS[a.result]}.${a.bytes ? ` ${a.messages} messages, ${a.bytes.toLocaleString("en")} bytes${a.name ? `, saved as ${a.name}` : ""}.` : ""}`);
+      this.say(a.op === "refused" ? "The KordBot refused that." : `${a.op === "sent" ? "Sending" : "Catching"}: ${RESULT_WORDS[a.result]}.${a.bytes ? ` ${a.messages} message${a.messages === 1 ? "" : "s"}, ${a.bytes.toLocaleString("en")} bytes${a.name ? `, saved as ${a.name}` : ""}.` : ""}`);
+      if (a.op === "caught" && this.hasFiles && this.session === s) await this.list();
     } catch (e) { this.say(e instanceof Error ? `${e.message}.` : "It didn't work."); }
   }
+  /** A job on the card's files. What the unit says no with is told in words; undefined: it didn't happen. */
+  private async files_<T>(why: string, fn: (x: Exchange) => Promise<T>): Promise<T | undefined> {
+    const s = this.session;
+    if (!s || !this.hasFiles) return;
+    this.stopped = false;
+    try { return await s.job(why, fn); } catch (e) {
+      if (e instanceof Said && e.result === "unsaved") this.unsaved = true; // then Save and Forget are offered
+      this.say(`${why[0]!.toUpperCase()}${why.slice(1)}: ${e instanceof Error ? e.message : "it didn't work"}.`);
+    } finally { this.progress = null; this.tell(); }
+  }
+  /** Between two pieces: has the owner pressed Cancel? */
+  private go(then: string) { if (this.stopped) throw new Error(`cancelled${then}`); }
+  /** Reads what is in the folder. What was read before an error stays, marked as not all. */
+  async list() {
+    this.listed = true;
+    await this.files_("reading the card", async (x) => {
+      const out: { name: string; size: number }[] = [], show = (all: boolean) => { this.files = [...out].sort((a, b) => a.name.localeCompare(b.name)); this.partly = !all; };
+      try {
+        for (;;) {
+          this.go("");
+          const e = await x(encode({ op: "list", skip: out.length }), wants("entry", "refused"), 6000);
+          if (e.op === "refused") throw new Said("refused"); if (e.result !== "ok") throw new Said(e.result);
+          if (!e.name) return show(true);
+          out.push({ name: e.name, size: e.size });
+          if (out.length % 10 === 0) { show(false); this.tell(); }
+        }
+      } catch (e) { if (out.length || !this.files) show(false); throw e; }
+    });
+  }
+  /** A file from the card, whole and checked, or undefined. */
+  fetch(name: string): Promise<Uint8Array | undefined> {
+    return this.files_(`copying ${name}`, async (x) => {
+      const f = await x(encode({ op: "fetch", name }), wants("fetched", "refused"), 6000);
+      if (f.op === "refused") throw new Said("refused"); if (f.result !== "ok") throw new Said(f.result);
+      const out = new Uint8Array(f.size);
+      for (let at = 0; at < f.size; ) {
+        this.go("");
+        const p = await x(encode({ op: "read", at, length: Math.min(BLOCK, f.size - at) }), wants("data", "refused"), 2000);
+        if (p.op === "refused" || p.data.length !== Math.min(BLOCK, f.size - at)) throw new Error("the KordBot stopped giving it: try again");
+        out.set(p.data, at); at += p.data.length; this.progress = { done: at, of: f.size }; this.tell();
+      }
+      if (crc32(out) !== f.crc) throw new Error("it arrived damaged: try again");
+      return out;
+    });
+  }
+  /** A file onto the card under a new name. Nothing there is ever written over. */
+  store(name: string, data: Uint8Array): Promise<true | undefined> {
+    return this.files_(`copying ${name}`, async (x) => {
+      if (!goodName(name)) throw new Error("that name can't go on the card");
+      if (data.length > MOST) throw new Said("too-big");
+      if (data[0] !== 0xf0 || data[data.length - 1] !== 0xf7) throw new Said("not-sysex");
+      const ok = (r: Extract<Reply, { op: "stored" | "refused" }>) => { if (r.op === "refused") throw new Said("refused"); if (r.result !== "ok") throw new Said(r.result, r.result === "damaged" ? STORE_DAMAGED : undefined); };
+      ok(await x(encode({ op: "store", name, size: data.length }), wants("stored", "refused"), 6000));
+      for (let at = 0; at < data.length; ) {
+        this.go(", nothing was saved");
+        const part = data.subarray(at, at + BLOCK), w = await x(encode({ op: "write", at, data: part }), wants("wrote", "refused"), 2000);
+        if (w.op === "refused" || w.crc !== crc32(part)) throw new Error("a piece didn't arrive: nothing was saved, try again");
+        at += part.length; this.progress = { done: at, of: data.length }; this.tell();
+      }
+      this.go(", nothing was saved");
+      ok(await x(encode({ op: "commit", crc: crc32(data) }), wants("stored", "refused"), 15_000));
+      if (!this.files) this.partly = true; // never read: there may be more
+      this.files = [...(this.files ?? []), { name, size: data.length }].sort((a, b) => a.name.localeCompare(b.name)); // it is there: no need to read them all again
+      return true as const;
+    });
+  }
   /** Goes out past the queue: the job it stops is what the queue waits for. */
-  cancel() { if (!this.ports || this.ports.link === "open") this.session?.port.send(encode({ op: "cancel" })); }
+  /** SEND and CATCH are the unit's own jobs and need the message; a copy is ours to stop. */
+  cancel() { this.stopped = true; if (this.working || !this.linked || !this.session?.status.busy) this.tellCancel(); }
+  private tellCancel() { if (!this.ports || this.ports.link === "open") this.session?.port.send(encode({ op: "cancel" })); }
   /** Leaving in the middle: else the unit goes on catching, and takes the next visit's questions for the dump. */
-  private endWork() { if (this.working) { this.working = false; this.cancel(); } }
+  private endWork() { this.stopped = true; if (this.working) { this.working = false; this.tellCancel(); } }
 
   stop() {
     this.endWork();
@@ -158,7 +240,7 @@ export class Model {
     for (const off of this.offs.splice(0)) off();
     this.session?.close(); this.unit?.close(); this.ports?.close();
     this.unit = this.session = this.poller = this.keys = this.ports = null;
-    this.mode = "none"; this.screen = new UnitScreen(); this.lights = [0, 0]; this.pads = 0; this.playing = this.fresh = this.unsaved = false; this.firmware = null;
+    this.mode = "none"; this.screen = new UnitScreen(); this.lights = [0, 0]; this.pads = 0; this.playing = this.fresh = this.unsaved = false; this.firmware = null; this.files = null; this.progress = null; this.partly = this.listed = false;
     this.tell("screen"); this.tell();
   }
   /** Held keys let go first, then the session closes. */

@@ -3,7 +3,7 @@ export function Help({ version, firmware }: { version: string; firmware: () => v
   return (
     <>
       <h2>Start</h2>
-      <ul><li><b>With no KordBot:</b> press "Start the demo unit". Everything on the page works on it but the SD card and sound.</li>
+      <ul><li><b>With no KordBot:</b> press "Start the demo unit". Everything on the page works on it but sound; its card is a pretend one.</li>
         <li><b>With yours:</b> a USB cable from the KordBot to a computer, Chrome or Edge, "Connect my KordBot", and allow MIDI. It needs disk0rd on it (<button class="link" onClick={firmware}>Firmware</button>). Firefox may work; it hasn't been tried.</li>
         <li><b>First things to do:</b> press F2 on the panel; flip the knob banks with the arrow keys − and +; drag E5 up and watch the name's value.</li></ul>
       <h2>Controls</h2>
@@ -12,9 +12,13 @@ export function Help({ version, firmware }: { version: string; firmware: () => v
         <li><b>Let go:</b> releases everything the page holds. It also happens when the tab closes or the connection goes.</li>
         <li><b>Dimmed:</b> the unit doesn't answer, or can't do that just now; the bar at the top says which.</li></ul>
       <h2>The KordBot with disk0rd</h2>
-      <p>It is the maker's KordBot+ firmware with an addition. One thing goes: the maker's update files (<code>.upf</code>) on the card no longer work; update over USB. New: this page; cards that used to stop it at the start no longer do; a card put in while it is on is taken up by itself; SysEx files sent from the card and caught onto it. If you start it without a card and put one in later, your last session on that card is kept as <code>state/kept01.kbs</code> before a new one is saved over it (then <code>kept02.kbs</code> and so on; delete the ones you don't need, for after 99 of them it stops saving).</p>
+      <p>It is the maker's KordBot+ firmware with an addition. One thing goes: the maker's update files (<code>.upf</code>) on the card no longer work; update over USB. New: this page; cards that used to stop it at the start no longer do; a card put in while it is on is taken up by itself; SysEx files sent from the card and caught onto it, from this page or on the KordBot itself; the name and MIDI channel of the knob bank on the f2 page. If you start it without a card and put one in later, your last session on that card is kept as <code>state/kept01.kbs</code> before a new one is saved over it (then <code>kept02.kbs</code> and so on; delete the ones you don't need, for after 99 of them it stops saving).</p>
+      <h2>SysEx without a computer</h2>
+      <p>On the KordBot press f4, go to MIDI Tools, push E1, then press f2. E1 goes through the files, E2 chooses where they are sent: DIN, USB or both.</p>
+      <ul><li><b>f1</b> sends the marked file. <b>X</b> stops it.</li><li><b>f2</b> catches a dump from DIN or USB, whichever begins first: start it on the other device within a minute. It ends two seconds after the last message, and is saved under a new name.</li>
+        <li>A dump that came in damaged or was stopped is kept as <code>.BAD</code>, never as a good file. One that the card can't take stays in memory: put in another card and save it from there. Don't open MIDI Tools, a chord set or a file before that, they use the same memory.</li><li><b>X</b> goes back. While a dump is awaited the KordBot sends no MIDI of its own.</li><li>While the KordBot itself sends a long file to USB, this page gets no answers and may say so; it goes on by itself.</li></ul>
       <h2>Limits</h2>
-      <ul><li>The touch strip can't be played from the page.</li><li>The page can't list the card's files or edit chord banks.</li><li>It is made for the firmware of 5 October 2026 only.</li><li>The page can't hear what other devices send to the KordBot.</li></ul>
+      <ul><li>If the card ever gives an error, copy its files to a computer and format it. Don't just delete a file named <code>CATCH00.TMP</code> (or 01, 02 …) there: after an error it can share its place on the card with a good file.</li><li>The touch strip can't be played from the page.</li><li>Of the card, the page sees only the folder SYX.</li><li>It is made for the firmware of 5 October 2026 only.</li><li>The page can't hear what other devices send to the KordBot.</li></ul>
       <h2>Nothing happens?</h2>
       <ol><li>The maker's firmware never answers this page: see <button class="link" onClick={firmware}>Firmware</button>.</li><li>The wrong port: choose the KordBot's own for both directions.</li><li>A cable that only carries power.</li><li>Another program has the port, on Windows above all: close it.</li></ol>
       <h2>Credits</h2>
@@ -23,7 +27,7 @@ export function Help({ version, firmware }: { version: string; firmware: () => v
         <li>{a("https://github.com/devanlai/webdfu", "webdfu")} by Devan Lai (ISC) showed that a browser can use this chip's update mode.</li>
         <li>{a("https://preactjs.com/", "Preact")} (MIT), {a("https://github.com/jonnosan/jtx-panel-kit", "jtx-panel-kit")} (MIT).</li></ul>
       <h2>Privacy</h2>
-      <p>The page sends nothing anywhere. Your knob banks and the names of the MIDI ports you chose are kept in this browser. Files you choose stay on your computer.</p>
+      <p>The page sends nothing anywhere. Your knob banks, chord banks and the names of the MIDI ports you chose are kept in this browser. Files you choose stay on your computer.</p>
       <p class="muted">Page version {version}.</p>
     </>
   );

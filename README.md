@@ -7,8 +7,11 @@ An independent project, not made or endorsed by ISLA Electronics. Nothing of the
 ## What it does
 
 - **Knob banks.** Up to six banks of four named knobs, each with its CC number, on the KordBot's own screen. They are saved as a file for the SD card. This works with the maker's firmware too.
+- **Chord banks.** Twelve chords for the pads, by name and shape or note by note, saved as a bank file for the card. This works with the maker's firmware too.
 - **Live panel.** The KordBot's screen, lights, keys and knobs in the browser, over USB.
-- **SysEx files.** The KordBot sends a file from the `SYX` folder of its card, or catches a dump onto it, on the MIDI sockets or USB.
+- **SysEx files.** The page lists the files in the `SYX` folder of the card and copies them to and from the computer. The KordBot sends one of them to another device, or catches a dump as a new one, on the MIDI sockets or USB.
+- **SysEx without a computer.** In Setup, MIDI Tools, f2 opens the files on the KordBot's own screen: send one, or catch a dump.
+- **The pattern page (f2)** shows the bank's name and its MIDI channel above the knobs' names.
 - **Cards.** Some SD cards stop the maker's start-up program for good (black screen). With disk0rd the KordBot starts with them.
 
 One thing goes: the maker's `.upf` update files on the card no longer work. Update over USB instead.
@@ -29,10 +32,13 @@ Going back is the same, with the other button; ISLA's own updater does it too. T
 | What | On our KordBot | On the demo unit, or simulated |
 |---|---|---|
 | The firmware: starts with and without a card, screen, lights, keys, knobs | yes (screen, lights, keys and knobs tried on v0.6) | yes |
+| The SysEx pages on the KordBot's own screen (v0.9) | **not yet** (their look was tried by hand) | yes, in an emulator: by keys, screens and every byte |
+| Listing the card's SysEx files, copying both ways; the bank's name and channel on the screen (v0.9) | **not yet** (the line on the screen was tried by hand) | yes, in an emulator, with the card failing at every write |
 | SysEx: sending over USB, 47 KB, every byte | yes | yes, in an emulator |
 | SysEx: catching over USB | yes: 81 KB from a Mac, messages up to 40,000 bytes, every byte (v0.8; earlier versions lost bytes of messages over 750 bytes) | yes, in an emulator |
 | SysEx: sending on the MIDI sockets; catching there | it sends; what arrives at the other end **not yet** checked; catching **no** | yes, in an emulator |
 | Knob banks as a file on the card | yes | yes |
+| Chord banks as a file on the card | yes: loaded from the menu, the notes of two pads right | yes, by the maker's own loader in an emulator |
 | The page connected to a unit: screen, lights, keys, knobs, SysEx files, leaving in the middle of a catch | yes, v0.7 | yes |
 | The page putting the firmware on, and going back | putting it on: yes (v0.6 to v0.7 to v0.8, every byte checked after). Going back: **not yet** | yes, with the cable pulled at 100 moments |
 
@@ -41,7 +47,7 @@ Going back is the same, with the other button; ISLA's own updater does it too. T
 | Folder | What it is |
 |---|---|
 | `firmware/` | `patch.json`: our bytes and where they go in the maker's file |
-| `src/device/` | the messages, the knob banks as a KordBot sequence file, the patching |
+| `src/device/` | the messages, knob banks as a KordBot sequence file, chord banks as a KordBot bank file, the patching |
 | `src/install/` | the chip's update mode over WebUSB, and the order of writing |
 | `src/demo/` | the demo unit |
 | `src/page/` | the page, on [jtx-panel-kit](https://github.com/jonnosan/jtx-panel-kit) |

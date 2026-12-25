@@ -6,7 +6,7 @@ import vectors from "../vectors/messages.json";
 import { LayoutError, nameFault, write, type Layout } from "../src/device/kbs.js";
 import { apply, fromHex, PatchError, sha256, type Patch } from "../src/device/patch.js";
 import { whatIs } from "../src/install/kordbot.js";
-import { decode, encode, HEIGHT, rgb, WIDTH, type Request } from "../src/device/protocol.js";
+import { crc32, decode, encode, HEIGHT, rgb, WIDTH, type Request } from "../src/device/protocol.js";
 
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const said = (note: string) => vectors.messages.filter((m) => m.note === note);
@@ -17,7 +17,8 @@ describe("messages, against the firmware", () => {
     const same: [string, Request][] = [
       ["ping", { op: "ping" }], ["tap F2", { op: "tap", key: 57 }], ["hold SHIFT", { op: "key", key: 60, velocity: 100 }], ["let SHIFT go", { op: "key", key: 60, velocity: 0 }],
       ["turn knob 5 by -3", { op: "turn", knob: 4, steps: -3 }], ["click knob 1", { op: "knob", knob: 0, what: "click" }], ["state", { op: "state" }],
-      ["send a file", { op: "send", name: "A.SYX", ports: 1 }], ["save again: nothing kept", { op: "save" }], ["forget", { op: "forget" }]];
+      ["send a file", { op: "send", name: "A.SYX", ports: 1 }], ["save again: nothing kept", { op: "save" }], ["first file", { op: "list", skip: 0 }], ["fetch", { op: "fetch", name: "A.SYX" }], ["read", { op: "read", at: 0, length: 9 }], ["store", { op: "store", name: "NEW.SYX", size: 10 }],
+      ["write", { op: "write", at: 0, data: fromHex("f07d7e7e0102030405f7") }], ["commit", { op: "commit", crc: crc32(fromHex("f07d7e7e0102030405f7")) }], ["forget", { op: "forget" }]];
     for (const [note, r] of same) expect(hex(encode(r)), note).toBe(said(note)[0]!.out);
   });
   it("draws the whole screen", async () => {
@@ -32,11 +33,15 @@ describe("messages, against the firmware", () => {
     expect(await sha256(new Uint8Array(all.buffer))).toBe(vectors.screen_sha256);
   });
   it("reads the rest", () => {
-    expect(reply("ping")).toEqual({ op: "ping", version: patch.version, can: 15 });
+    expect(reply("ping")).toEqual({ op: "ping", version: patch.version, can: 23 });
     expect(reply("state")).toEqual({ op: "state", changed: false, playing: false, lights: [0x80000001, 0x12345678], pads: 0x805 });
     expect(reply("tap F2")).toEqual({ op: "done" });
     expect(reply("a key that isn't there")).toEqual({ op: "refused", request: 0x74, why: 1 });
     expect(reply("send a file")).toEqual({ op: "sent", result: "ok", messages: 2, bytes: 9, name: "" });
+    expect([reply("first file"), reply("no more files")]).toEqual([{ op: "entry", result: "ok", size: 9, name: "A.SYX" }, { op: "entry", result: "ok", size: 0, name: "" }]);
+    const file = fromHex("f0430102f7f04305f7"), fresh = fromHex("f07d7e7e0102030405f7");
+    expect(reply("fetch")).toEqual({ op: "fetched", result: "ok", size: 9, crc: crc32(file) }); expect(reply("read")).toEqual({ op: "data", data: file }); expect(reply("write")).toEqual({ op: "wrote", crc: crc32(fresh) });
+    expect([reply("store"), reply("commit"), reply("store again"), reply("fetch none")]).toMatchObject([{ result: "ok" }, { result: "ok" }, { result: "there" }, { result: "no-file" }]);
     expect(reply("send none")).toMatchObject({ op: "sent", result: "no-file" });
     expect(reply("save again: nothing kept")).toMatchObject({ op: "caught", result: "nothing" });
   });
