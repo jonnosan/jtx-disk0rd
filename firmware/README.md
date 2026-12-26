@@ -40,7 +40,7 @@ real one, ours; all of it was run in an emulator. "Not yet" is new in v0.13.
 | A7 | Keys and knobs from a computer | no | pressed, held and turned over USB MIDI. What a computer holds down is let go after 3 seconds without a word from it | yes |
 | A8 | Your last session is kept if the card goes in late | the new session is saved over it | the one on the card is first renamed to `state/kept01.kbs` (`kept02.kbs`, ...) | yes |
 | A9 | Tools for developers | no | reads and writes memory, calls a function and gives checksums over SysEx (messages 50 to 56). The page uses none of it | yes |
-| A10 | Says what is on it | "KordBot Plus" and a date | "disk0rd v0.13" as well, in red: at the start under ISLA's date, and in Setup, About | not yet |
+| A10 | Says what is on it | "KordBot Plus" and a date | "disk0rd v0.13" as well, in red: at the start under ISLA's date, and in Setup, About | yes |
 
 ### Bugs fixed
 
@@ -56,28 +56,28 @@ real one, ours; all of it was run in an emulator. "Not yet" is new in v0.13.
 | B8 | The tempo knob in MIDI Tools changes the notes only | notes, MIDI clock and the tempo setting | yes |
 | B9 | A card that answers but sends no data, from a bad contact for example, makes the KordBot stand still until it is unplugged: screen and keys are dead, only the MIDI clock is known to go on. The card's driver waits for it for 3 hours | it waits a quarter of a second, then tries the card again | yes: the freeze with disk0rd v0.11 on, which left that part as ISLA made it; then the card put back 16 times with v0.12, 12 of them with that very wait: taken up in under a second |
 | B10 | A card that is pulled out while a session is saved, and put back at once, isn't noticed: the KordBot goes on as if all were well, and saves no session any more | noticed, and the card taken up afresh | no |
-| B11 | A piano key held while you change track, page, octave or play channel, or switch the arpeggiator on, leaves its note on for good. So does a latched arpeggio that moves to another track | every note ends on the channel it began on | the fault, yes; the cure, not yet |
-| B12 | Opening a session while the sequencer is on the screen: the keys go on playing on the old session's channel, until you change track | on the channel the page shows | the fault, yes; the cure, not yet |
+| B11 | A piano key held while you change track, page, octave or play channel, or switch the arpeggiator on, leaves its note on for good. So does a latched arpeggio that moves to another track | every note ends on the channel it began on | yes: over a change of track and of page |
+| B12 | Opening a session while the sequencer is on the screen: the keys go on playing on the old session's channel, until you change track | on the channel the page shows | yes |
 | B13 | The length of a note you record goes to another track or pattern, if you change to that while you hold the key | the other track or pattern stays as it was | not yet |
-| B14 | Letting go of a chord key stops the pad you still hold, and the other way round; storing a chord, or touching an empty pad, stops the chord | what is still held sounds on, or sounds again | not yet |
-| B15 | In 39 of the 49 Diatonic scales the keys play the chord kinds of C major, or others with notes that aren't in the scale | 38 of them have their own, from the KordBot's own chords; in 11 of these one chord keeps one note outside, as none fits. Past the end of a five or six note scale the keys go on an octave higher. Blues, which ISLA gave chords of its own, stays | not yet |
-| B16 | Mute and Solo let long notes, drums and pad chords sound to their end | they stop at once | not yet |
-| B17 | Notes played during the count-in are all recorded on step 1 | not recorded, but for the last half step, which counts as an early step 1 | not yet |
-| B18 | Automation: a knob turned for a moment in Write leaves the rest of the lane at 0 | the value is held. (The touch strip is as before) | not yet |
+| B14 | Letting go of a chord key stops the pad you still hold, and the other way round; storing a chord, or touching an empty pad, stops the chord | what is still held sounds on, or sounds again | yes: a chord key and a pad, in all four orders |
+| B15 | In 39 of the 49 Diatonic scales the keys play the chord kinds of C major, or others with notes that aren't in the scale | 38 of them have their own, from the KordBot's own chords; in 11 of these one chord keeps one note outside, as none fits. Past the end of a five or six note scale the keys go on an octave higher. Blues, which ISLA gave chords of its own, stays | yes: three of the 38 scales, every key |
+| B16 | Mute and Solo let long notes, drums and pad chords sound to their end | they stop at once | yes: Mute |
+| B17 | Notes played during the count-in are all recorded on step 1 | not recorded, but for the last half step, which counts as an early step 1 | yes |
+| B18 | Automation: a knob turned for a moment in Write leaves the rest of the lane at 0 | the value is held. (The touch strip is as before) | yes |
 | B19 | With Quantize or Swing, a note played a little early sounds twice while you record | once | not yet |
 | B20 | X with a step leaves its ratchet and velocity there for the next note | cleared too | not yet |
 | B21 | In a pattern whose 512 notes are used up, new steps light but are silent | they don't light | not yet |
 | B22 | The drum mixer's mutes, solos and levels go over into the next song you open | a song opens with everything on and at full level | not yet |
 | B23 | Starting a song doesn't send its tracks' Program Change, Bank and Volume | sent | not yet |
 | B24 | Track Type: Drum takes channel 10 without showing it, and the track keeps that when you go on to another type | shown, and the track gets its own number back as its channel | not yet |
-| B25 | A track's channel and name, the sequencer's Swing, Quantize and Automation, and Transpose are not saved, unless something else is changed too | saved | not yet |
-| B26 | MIDI Tools: opening a file with chords writes them over your own pads, on the card too | your pads come back when you leave with X, and the card keeps them until then. Only what you laid on an empty pad stays | not yet |
+| B25 | A track's channel and name, the sequencer's Swing, Quantize and Automation, and Transpose are not saved, unless something else is changed too | saved | yes: a track's channel |
+| B26 | MIDI Tools: opening a file with chords writes them over your own pads, on the card too | your pads come back when you leave with X, and the card keeps them until then. Only what you laid on an empty pad stays | yes |
 | B27 | "Save Bank (name)" and "Save Sequence (name)" can write over a file that isn't the one you have open. A bank whose name has a dot, a bracket or an accent is saved under another name | the row goes when the name isn't right any more; names are kept whole | not yet |
 | B28 | A save that fails says nothing. "Save As", and the bank made from a MIDI file, write over a file of the same name without a word | "Save failed"; Save As asks first; the bank from a MIDI file gets a free name | not yet |
 | B29 | Opening the voicing editor on a pad stored in Diatonic empties it, and an inversion is lost | nothing is written until you change something, and the editor shows such a pad as it is | not yet |
 | B30 | A pad shifted with < or > and copied with ALT + pad loses the shift | copied as it sounds | not yet |
 | B31 | Holding E2 to E8 in the name editor, then turning E1, makes the KordBot stand still until it is unplugged | a held knob does nothing there | not yet |
-| B32 | "USB Drive" with no card in, or a card pulled out or failing while the computer uses it, can make the KordBot stand still, and the computer may never hear that a write failed | it doesn't open without a card, closes by itself when the card goes, and the computer gets an error. Nothing meant for one card is written to another | not yet |
+| B32 | "USB Drive" with no card in, or a card pulled out or failing while the computer uses it, can make the KordBot stand still, and the computer may never hear that a write failed | it doesn't open without a card, closes by itself when the card goes, and the computer gets an error. Nothing meant for one card is written to another | a good card, yes: 3 MB each way, every byte, and ejected; the rest, not yet |
 | B33 | With an outside clock, a jump to a much slower or faster tempo is ignored; and after a Stop from a master that then sends no clock, the arpeggiator stays silent | followed; plays | not yet |
 | B34 | Start, Stop and Continue of an outside clock aren't passed on, so the next machine gets a clock and never starts. MIDI Thru leaves out the clock | passed on wherever the clock goes, and with MIDI Thru. From DIN In to DIN Out only with MIDI Thru on | not yet |
 | B35 | A note-off to USB is lost now and then, when an interrupt sends at the same moment | sent | no: too rare to show |
@@ -98,5 +98,6 @@ which left that part as ISLA made it.
 | C5 | Pads and ChordMem tracks stored from the Diatonic page in one of the 38 scales play the new chords: the KordBot stores which key it was, not the notes. With ISLA's firmware they are as they were | B15 |
 | C6 | A song always opens with a full drum mix, also one whose drums you had just muted: the KordBot has no place for the mix in its files | B22 |
 | C7 | With an outside clock, machines behind the KordBot that ran on its clock alone now also start and stop with it. Clock Out has a switch for each socket | B34 |
+| C8 | If the KordBot sends MIDI over USB while it is a USB drive, it sends none over USB afterwards until it is switched off and on. The MIDI socket goes on | a fault in ISLA's build that v0.13 still has; the next version mends it |
 
 Something else? [Report a bug](https://github.com/jonnosan/jtx-disk0rd/issues/new).
