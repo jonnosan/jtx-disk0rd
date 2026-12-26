@@ -14,12 +14,12 @@ import { BugReport, FirmwareSource } from "./Links.js";
 
 const patch = patchFile as unknown as Patch;
 export const MAKER_FILE = "https://islaelectronics.com/firmware/kordbot/kordbot-combo.bin", UPDATER = "https://islaelectronics.com/support/kordbot-firmware-updater";
-interface Files { maker: Uint8Array; ours: Uint8Array; edits: number[] }
+interface Files { maker: Uint8Array; ours: Uint8Array; edits: (readonly [number, number])[] }
 /** Files of our own for the pretend unit: nothing of the maker's. */
 const pretend = (): Files => {
   let s = 7; const maker = Uint8Array.from({ length: 200_000 }, () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) >>> 24);
   const ours = new Uint8Array(210_000).fill(0xff); ours.set(maker); ours.set([1, 32, 0, 191], 0x54d6); ours.fill(0x42, 205_000);
-  return { maker, ours, edits: [0x54d6] };
+  return { maker, ours, edits: [[0x54d6, 4]] };
 };
 const WORDS: Record<Step, string> = { backup: "Reading your KordBot, twice", check: "Checking its start-up part", erase: "Clearing the old firmware", write: "Writing", verify: "Reading it back", loader: "The start-up part, last" };
 const kind = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -48,7 +48,7 @@ export function Firmware({ m, layout }: { m: Model; layout: Layout }) {
   const choose = async (f: File | undefined) => {
     if (!f) return;
     setAt({ words: "Checking the file", part: 0 });
-    try { const maker = new Uint8Array(await f.arrayBuffer()), ours = await apply(patch, maker); setFiles({ maker, ours, edits: patch.edits.map(([at]) => at) }); say({ text: "That is the right file. Our version was made from it and checked, on this computer.", bad: false }); }
+    try { const maker = new Uint8Array(await f.arrayBuffer()), ours = await apply(patch, maker); setFiles({ maker, ours, edits: patch.edits.map(([at, h]) => [at as number, (h as string).length / 2] as const) }); say({ text: "That is the right file. Our version was made from it and checked, on this computer.", bad: false }); }
     catch (e) { setFiles(null); say({ text: `${kind(e)} The page needs the file of 5 October 2026 exactly.`, bad: true }); }
     setAt(null);
   };
@@ -96,7 +96,7 @@ export function Firmware({ m, layout }: { m: Model; layout: Layout }) {
         <li>You need: Chrome or Edge on a computer, the USB cable, a pin or paper clip. About ten minutes.</li>
         <li>On Windows, the update mode needs the WinUSB driver once; the maker's updater page explains it.</li></ul>
       <h3>2. What can go wrong</h3>
-      <p>If it is unplugged half way, the KordBot won't start until the job is done again. The update mode is built into its chip and stays reachable with the button underneath, whatever has gone wrong. This page never writes to the part of the memory it starts from first. <b>This page has put {called(patch.version)} on one real KordBot, ours, and taken an earlier version off again. It is at your own risk.</b> What disk0rd adds can be read and built by yourself: <FirmwareSource>the source</FirmwareSource>.</p>
+      <p>If it is unplugged half way, the KordBot won't start until the job is done again. The update mode is built into its chip and stays reachable with the button underneath, whatever has gone wrong. This page never writes to the part of the memory it starts from first. <b>This page has put earlier versions of disk0rd on one real KordBot, ours, and taken disk0rd off again. {called(patch.version)} itself has only run in an emulator so far. It is at your own risk.</b> What disk0rd adds can be read and built by yourself: <FirmwareSource>the source</FirmwareSource>.</p>
       <label class="check"><input id="risk" type="checkbox" checked={risk} onChange={(e) => setRisk(e.currentTarget.checked)} /> I have read that.</label>
       <h3>3. Your own things</h3>
       <p>Your sequences, chords and settings are on the SD card. Take it out, copy it to the computer, and leave it out for now.</p>

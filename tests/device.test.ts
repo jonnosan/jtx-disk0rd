@@ -89,7 +89,7 @@ describe("knob banks, against the files that were loaded on a unit", () => {
 describe("the patch", () => {
   it("is ours: a few bytes in the maker's file, the rest behind it", () => {
     const inside = patch.edits.filter(([at]) => (at as number) < patch.maker.size);
-    expect(inside.reduce((n, [, h]) => n + (h as string).length / 2, 0)).toBeLessThanOrEqual(64);
+    expect(inside.reduce((n, [, h]) => n + (h as string).length / 2, 0)).toBeLessThanOrEqual(900);
     expect(patch.edits.length - inside.length).toBe(1);
   });
   it("refuses another file", async () => {
@@ -104,7 +104,7 @@ describe("the patch", () => {
     // our earlier versions, if they are at hand too
     for (const f of (process.env.DISK0RD_OLD ?? "").split(":").filter(Boolean)) {
       const flash = new Uint8Array(0x100000).fill(0xff); flash.set(new Uint8Array(readFileSync(f)));
-      expect(whatIs(flash, new Uint8Array(readFileSync(own!)), out, patch.edits.map(([at]) => at as number)), f).toBe("near");
+      expect(whatIs(flash, new Uint8Array(readFileSync(own!)), out, patch.edits.map(([at, h]) => [at as number, (h as string).length / 2] as const)), f).toBe("near");
     }
     const spoiled = structuredClone(patch) as Patch; spoiled.edits[0]![1] = "00".repeat(spoiled.edits[0]![1].length / 2);
     await expect(apply(spoiled, new Uint8Array(readFileSync(own!)))).rejects.toThrow(PatchError);

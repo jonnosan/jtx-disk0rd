@@ -8,7 +8,7 @@ import { APP, backup, FLASH, install, LOADER_SECTOR, rightChip, whatIs } from ".
 const noise = (n: number, seed: number) => Uint8Array.from({ length: n }, () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 24);
 const maker = noise(300_001, 1);
 const ours = new Uint8Array(310_408).fill(0xff); ours.set(maker); ours.set([1, 0x20, 0, 0xbf], 0x54d6); ours.set([9, 9, 9], 0x80dc); ours.set(noise(5000, 2), 305_408);
-const EDITS = [0x54d6, 0x80dc];
+const EDITS = [0x54d6, 0x80dc].map((at) => [at, 4] as const);
 const loaders = [maker.slice(0, APP), ours.slice(0, APP)];
 const put = async (c: FakeChip, image: Uint8Array) => install(c.dfu(), c.sectors, image, await sha256(image), loaders);
 const holds = (c: FakeChip, image: Uint8Array) => Buffer.compare(c.flash.subarray(0, image.length), image) === 0;

@@ -1,11 +1,11 @@
 {
- "from": "disk0rd version 12 in an emulator",
+ "from": "disk0rd version 13 in an emulator",
  "screen_sha256": "94cf1b219d1d4fb8052a71d14c8ab6a69c25cc22a761c3a1dc751ab6e0a8a946",
  "messages": [
   {
    "note": "ping",
    "out": "f07d4b4200f7",
-   "in": "f07d4b42014b420c17f7"
+   "in": "f07d4b42014b420d17f7"
   },
   {
    "note": "screen",
@@ -260,7 +260,7 @@
   {
    "note": "save again: nothing kept",
    "out": "f07d4b4266f7",
-   "in": "f07d4b42630a3e4f00000000f7"
+   "in": "f07d4b42630a390c00000000f7"
   },
   {
    "note": "forget",

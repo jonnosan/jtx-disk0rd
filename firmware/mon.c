@@ -21,10 +21,87 @@
      64 CANCEL, taken at any time.   ports: 1 USB, 2 DIN.   Results: the R_ list below.
    The receive hook runs in the USB interrupt and only collects bytes; everything else runs in the main loop. */
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
+/* the maker's functions: build.py takes the address from the name */
+int fw_0802C6D0(u8 *, u32);
+void fw_08021AD4(void);
+int fw_0802C5B0(const u8 *, u32, u32, u32);
+void fw_0800B81C(void);
+void fw_0802DDF0(void);
+void fw_0800AEA4(void);
+int fw_0802741C(u32);
+void fw_0807A428(u32, const u8 *, u32);
+void fw_08027354(u32, u32);
+void fw_0800AE7C(u32);
+void fw_0801EE00(void);
+void fw_0802150C(u32);
+void fw_080273AC(u32);
+void fw_0801EDAC(u32);
+u32 fw_08032D40(void *, const char *, u32);
+u32 fw_08032EC8(void *, volatile u8 *, u32, u32 *);
+u32 fw_0803305C(void *, volatile u8 *, u32, u32 *);
+u32 fw_0807995A(void *);
+u32 fw_0800B808(const char *);
+u32 fw_0800DB4C(const char *, const char *);
+void fw_0807A28C(const char *);
+void fw_0807A23C(const char *);
+u32 fw_0802DF28(void);
+u32 fw_0801F714(void);
+void fw_0800B660(void);
+void fw_0800AEE8(u32, u32, u32);
+void fw_080170EC(u32, u32, int);
+void fw_08009014(void *, const int *, const u8 *);
+void fw_0802DD54(u32);
+void fw_0802DDB8(u32);
+u32 fw_08010AC4(const char *);
+void fw_08016A7C(u32);
+u32 fw_080305DC(u32);
+u32 fw_080307E0(u32);
+int fw_08030FCC(u8, u8 *, u32, u16);
+int fw_080310B8(u8, u8 *, u32, u16);
+int fw_0802CB10(void *, u32, void *);
+void fw_0802CAC8(void *);
+void fw_080290C8(void);
+void fw_08029730(void);
+u32 fw_08027C70(void *);
+void fw_08027CAC(const void *);
+void fw_0801E914(void);
+u32 fw_080329F4(void *, const char *);
+u32 fw_080325C8(void *, void *);
+u32 fw_08079938(void *);
+u32 fw_0800E148(void);
+u32 fw_0806BDFC(u32);
+void fw_080764DC(u32, u32);
+void fw_080764C0(u32, u32);
+void fw_08035C34(u32, int, int);
+void fw_08035C80(u32, int);
+void fw_0807662C(u32, u32);
+void fw_0806CEE0(u32, const char *);
+void fw_08037E0C(u32, u32);
+void fw_08037EB4(u32, u32);
+u32 fw_0800DBD8(void);
+u32 fw_0800DC28(void);
+u32 fw_0803648C(u32);
+void fw_0803AC2C(u32);
+void fw_08035D40(u32, int, int);
+void fw_0803B3A4(u32, u32, u32);
+void fw_0803B3CC(u32, u32, u32);
+void fw_0806CD40(u32, u32);
+void fw_0803BBD4(u32);
+u32 fw_0800DBEC(void);
+u32 fw_0800DB9C(void);
+u32 fw_0800DBC4(void);
+void fw_0801C3C8(u8 *);
+void fw_080205A4(u32);
+void fw_0800B064(u32, u32);
+void fw_0801C964(void);
+void fw_0801D638(u32, u32);
+void fw_0801B16C(u32, u32, int, u32);
+u32 fw_0801DB58(u32);
+u32 fw_08020E70(u32);
 #define MS      (*(volatile u32 *)0x2001210C)
-#define OLD_RX  ((int (*)(u8 *, u32))0x0802C6D1)          /* the stock handler: notes, and F0 7D 42 4F F7 */
-#define OLD_MAIN ((void (*)(void))0x08021AD5)
-#define USB_PUT ((int (*)(const u8 *, u32, u32, u32))0x0802C5B1)      /* 0, or 2: no room */
+#define OLD_RX  fw_0802C6D0          /* the stock handler: notes, and F0 7D 42 4F F7 */
+#define OLD_MAIN fw_08021AD4
+#define USB_PUT fw_0802C5B0      /* 0, or 2: no room */
 #define CAP 0x720
 typedef struct {
   u32 magic; volatile u32 n, ready; u32 open;
@@ -53,13 +130,20 @@ _Static_assert(sizeof(S) <= 0xE00, "the host's scratch begins there");
 #define CHORD_SETS_AT (0x640732F8 - 0x64065730)
 /* The SysEx pages' state: the 2 KB of core-coupled RAM behind LVGL's memory, which nothing of the stock code uses (looked at on the unit); its last 16 bytes are
    the boot loader's */
-typedef struct { u32 open, want, root, mine, count, top, sel, port, acc1, acc2, at, total, msgs, all, t0, paid, moved, sec, again, stop, down[3]; u32 o[24]; struct { char name[44]; u32 size; } row[5]; char find[44], note[64], title[2][40]; } V;
+typedef struct { u32 open, want, root, mine, count, top, sel, port, acc1, acc2, at, total, msgs, all, t0, paid, moved, sec, again, stop, down[3]; u32 o[24]; struct { char name[44]; u32 size; } row[5]; char find[44], note[64], title[2][40];
+  /* what is held (held_on()): the channel + 1 that each note went out on; the last key; how many chord pads were held when a chord key went down; the pattern and track;
+     which tracks were silent; the pedal's message */
+  u8 held[128]; u32 key, under; volatile u32 place; u32 pedal; u8 silent[6]; } V;
 #define UI ((V *)0x1000F800)
 /* The timer interrupt's own words, behind the pages' state: start() clears them, before any interrupt */
 typedef struct { u32 going, last, owed; volatile u32 out; } T;       /* out: for how many ticks no card was in the slot; from 30 on until card() has seen it */
 #define TK ((T *)0x1000FFE0)
-_Static_assert(sizeof(V) <= 0x7E0 && sizeof(T) <= 0x10, "the clock's words, then the boot loader's mark, are behind it");
+/* What was just played by hand and recorded: where it lies in the pattern, and the tick; the last 16 (by_hand()) */
+typedef struct { struct { volatile u32 at, tick; } l[16]; u32 n; } H;
+#define HAND ((H *)0x1000FF00)
+_Static_assert(sizeof(V) <= 0x700 && sizeof(H) <= 0xE0 && sizeof(T) <= 0x10, "the notes by hand, the clock's words, then the boot loader's mark, are behind it");
 #define MAGIC 0x4B424D32
+#define VERSION 13                                        /* disk0rd v0.13: what the unit says on its screen and to a computer */
 #define GATE 0x47415445
 #define BL4 0x2D                                          /* the SR-18's boot loader: F0 00 00 0E 2D 03 */
 #define BL5 0x03
@@ -69,7 +153,9 @@ enum { R_OK, R_CANCELLED, R_BUSY, R_NO_CARD, R_NO_FILE, R_TOO_BIG, R_NOT_SYSEX, 
 /* The external RAM isn't cleared at start-up and outlives a restart: a request that crashed or hung must not run again. So a mark in the
    8 bytes above the stock stack, which start() clears each time before the stock main program begins. */
 #define ALIVE (*(volatile u32 *)0x2001FFFC)
-AT("f_start") void start(void) { ALIVE = 0; TK->going = TK->last = TK->owed = TK->out = 0; ((void (*)(void))0x0800B81D)(); }
+void fw_0807AD7A(volatile void *, u32, u32);              /* the stock memset */
+_Static_assert((u32)TK + sizeof(T) - (u32)HAND == 0xF0, "start() clears both");
+AT("f_start") void start(void) { ALIVE = 0; fw_0807AD7A(HAND, 0, 0xF0); fw_0800B81C(); }
 static void init(void) {
   if (ALIVE == MAGIC) return;
   ST->n = ST->ready = ST->open = ST->gate = ST->cancel = ST->match = ST->catching = ST->len = ST->job = ST->holds = ST->torn = ST->lost = 0;
@@ -147,7 +233,7 @@ AT("a_rx") int rx(u8 *p, u32 len) {
 
 /* the DIN port's interrupt. While a dump is caught nothing is sent, so the stock handler isn't needed and can't take a byte from us. */
 #define UART ((volatile u32 *)0x40004800)
-#define OLD_DIN ((void (*)(void))0x0802DDF1)
+#define OLD_DIN fw_0802DDF0
 AT("c_din") void din_isr(void) {
   init();
   if (!(ST->catching & 2)) { OLD_DIN(); return; }
@@ -167,7 +253,8 @@ AT("c_din") void din_isr(void) {
 #define TICK 16800u
 #define CLOCK ((volatile u8 *)0x200013F0)                 /* the stock clock: its state, 4: running; +1 where it comes from, 0: its own; +0x30 another's is there */
 #define CLOCK_W(o) (*(volatile u32 *)(0x200013F0 + (o)))  /* +8 one step, +0x18 what a tick adds, +0x20 the sum */
-#define OLD_TICK ((void (*)(void))0x0800AEA5)
+#define ARP_RUNS (*(volatile u8 *)0x20017AF6)             /* 0 from an outside Stop on */
+#define OLD_TICK fw_0800AEA4
 #define CARD_IN (*(volatile int *)0x2000006C == 1)        /* the slot's switch, as the stock main loop last saw it */
 #define SLOT (!(*(volatile u32 *)0x40020010 & 0x200))     /* and as it is now */
 AT("c_tick") void tick_isr(void) {
@@ -182,9 +269,38 @@ AT("c_tick") void tick_isr(void) {
       CLOCK_W(0x20) = sum;
     }
   }
+  /* A master that sends Stop and then no clock: the stock code goes over to its own clock after half a second only while it runs, so the arpeggiator stayed silent.
+     Set running again, it does so by itself in the next lines. */
+  if (CLOCK[0] == 1 && CLOCK[1] && MS - CLOCK_W(0x34) > 500) { ARP_RUNS = 1; CLOCK[0] = 4; }
   if (!SLOT) { if (TK->out < 1000) TK->out++; } else if (TK->out < 30) TK->out = 0;           /* shorter than 3 ms: a contact that jumps */
   OLD_TICK();
 }
+
+/* Clock, Start, Continue and Stop that come in (n: 0, 2, 3, 4). The stock code asks here whether they are from the clock it follows: that is still the answer.
+   What it left out: the last three go where it passes that clock on (Clock Out), and with MIDI Thru all four go to the ports without Clock Out, so none gets a clock
+   twice. Nothing goes back to USB that came from there; DIN In and DIN Out are two sockets, a chain. In the MIDI clock's interrupt, like the stock code's own. */
+#define IS_MASTER fw_0802741C
+#define CLOCK_OUT (*(volatile u8 *)0x20012062)            /* a bit a port: 1 USB, 2 DIN, 4 Bluetooth */
+#define THRU (*(volatile u8 *)0x20012060)
+#define MIDI_SEND fw_0807A428
+AT("c_pass") int clock_in(u32 port, u32 a, u32 b, u32 n) {
+  int master = IS_MASTER(port);
+  u32 m = 0xF8 + n, outs = CLOCK_OUT, to = 0;
+  if (master) {                                           /* the stock code passes F8 on, but from DIN never to DIN. With MIDI Thru on we do, for a chain; without it a master wired both ways would hear itself */
+    if (n) to = port ? outs : outs & ~1;
+    if (port == 1) { if (!THRU) to &= ~2; else if (!n) to = outs & 2; }
+  }
+  if (THRU) to |= ~(outs | 1 << port);
+  for (u32 i = 0; i < 3; i++, to >>= 1) if (to & 1) MIDI_SEND(i, (const u8 *)&m, 0);
+  return master;
+}
+/* Another's clock again: a period more than half off the smoothed one was thrown away, for good if the tempo had jumped. The code there now asks this first: is it the second
+   in a row, off to the same side? Then it is the new tempo. A late clock isn't: the next one comes early. r0 and [r1]: the smoothed period; its low two bits, which one that
+   fits sets to 0, remember the side; r5: 0 longer, -1 shorter. Answer: equal */
+AT("c_jump") __attribute__((naked)) void tempo_jump(void) { __asm__("adds r5, #2\n mov r2, r0\n bfi r2, r5, #0, #2\n cmp r2, r0\n str r2, [r1]\n bx lr"); }
+/* The sequencer's own Start or Stop with an outside clock chosen: the stock code sent none. While that clock isn't there ours goes out, and they go with it. */
+#define SEND_CLOCK fw_08027354
+AT("c_own") void own_start(u32 status, u32 a, u32 b, volatile u8 *clock) { if (!clock[0x30]) SEND_CLOCK(status, 0); }
 
 /* The notes' tempo. The stock code takes a sixteenth in whole milliseconds, rounded down, so most tempos ran fast (122 at 122.96: measured, unit_tempo.py; 124 at 125).
    In place of its jump to the timer's setting: the length of a tick in microseconds, rounded only at the end. The shortest step, 10 ms, stays the stock code's. */
@@ -192,7 +308,7 @@ AT("c_tick") void tick_isr(void) {
 #define PATTERN (*(volatile u8 *)0x20010799)
 #define PATTERNS (*(volatile u8 *volatile *)0x200106C8)
 #define NOTE_TICK (*(volatile u32 *)0x200179A8)           /* a 96th of a beat, in microseconds */
-#define SET_NOTE_TIMER ((void (*)(u32))0x0800AE7D)        /* 1 to 65535; anything else it ignores */
+#define SET_NOTE_TIMER fw_0800AE7C        /* 1 to 65535; anything else it ignores */
 AT("c_note") void note_timer(u32 us) {
   u32 bpm = SEQ_BPM, speed = 24;                          /* a pattern's length of a step: 24 is a sixteenth */
   if (!bpm) bpm = 120;
@@ -207,19 +323,76 @@ AT("c_note") void note_timer(u32 us) {
 /* Opening a session and starting a new one, the stock code gives the tempo to the notes only, and a project's settings then set the MIDI clock to a tempo of their own.
    After each of the three the clock gets the notes' tempo; with the unit's own clock the settings too, as its own tempo function does. With another clock chosen
    the settings are left alone: they keep that clock's tempo, and would be written to the card at every start. */
-#define SESSION_NOTES ((void (*)(void))0x0801EE01)
-#define PROJECT_SETTINGS ((u32 (*)(u32, u32))0x08079FA9)
-#define SET_TEMPO ((void (*)(u32))0x0802150D)             /* notes, clock and settings */
-#define SET_CLOCK ((void (*)(u32))0x080273AD)             /* the MIDI clock alone */
+#define SESSION_NOTES fw_0801EE00
+#define SET_TEMPO fw_0802150C             /* notes, clock and settings */
+#define SET_CLOCK fw_080273AC             /* the MIDI clock alone */
 #define SETTINGS_BPM (*(volatile u16 *)0x2001205C)
+#define LIVE ((volatile u8 *)0x2001201E)                  /* the stock play state: its page, 5 is the sequencer; +0x40 the live channel */
+#define TRACK (*(volatile u8 *)0x2001079B)
+#define SELECT_TRACK fw_0801EDAC
 static void agree(void) {
+  /* The keys' channel, octave and ports came from the track of the session before, until < or > was pressed */
+  if (LIVE[0] == 5) SELECT_TRACK(TRACK);
   u32 bpm = SEQ_BPM, e = 31 - __builtin_clz(bpm | 1), number = (127 + e) << 23 | (bpm << (23 - e) & 0x7FFFFF);      /* as the clock keeps it: a float */
   if (!bpm || (CLOCK[1] && CLOCK[0x30])) return;          /* another clock is there: it sets both */
   if (CLOCK[1]) { if (number != CLOCK_W(4)) SET_CLOCK(bpm); }
   else if (bpm != SETTINGS_BPM || number != CLOCK_W(4)) SET_TEMPO(bpm);
 }
 AT("c_session") void session_tempo(void) { SESSION_NOTES(); agree(); }
-AT("c_project") u32 project_tempo(u32 at, u32 length) { u32 r = PROJECT_SETTINGS(at, length); agree(); return r; }
+u32 project_names(u32 at, u32 length);                    /* PROJECT_SETTINGS, below */
+AT("c_project") u32 project_tempo(u32 at, u32 length) { u32 r = project_names(at, length); agree(); return r; }
+
+/* ---- the sequencer: mistakes of the stock code, each corrected where build.py says ---- */
+#define SEQ ((volatile u8 *)0x200106C8)                   /* +CC plays; +D1 pattern; +D3 track; +D8 count-in, +DA its ticks so far, +DC all of them; 33 bytes a track */
+#define TICKS (*(volatile u32 *)0x20012598)               /* 96 a beat, always counting */
+/* stock functions; build.py makes the calls */
+u32 fw_0801E1BC(void);                                    /* the step that plays */
+void fw_0801F040(void); void fw_0801EE00(void); void fw_08020D1C(void);
+
+/* May a note be recorded now? The stock code asked only whether the sequencer plays, so all that was played in the count-in went to step 1. The count-in's last half
+   step counts: that is the first beat, played early. */
+AT("h_seq") u32 recording(void) {
+  volatile u8 *s = SEQ + 0xCC;
+  if (s[0] && s[12]) return (u32)(*(volatile u16 *)(s + 16) - *(volatile u16 *)(s + 14) - 13) >> 31;    /* 1: at most 12 ticks are left */
+  return s[0];
+}
+
+/* A knob writes automation: the value holds from this step on, as far as the lane had one value; what was recorded further on stays. The first time it is the whole
+   lane's. The stock code wrote this one step, and the others stayed 0. While nothing plays, a lane that is there changes in one step only, as before. */
+AT("h_seq") void write_lane(volatile u8 *lane, u32 value) {
+  volatile u8 *v = lane + 0x415, *p = v + fw_0801E1BC(); u32 was = *p;
+  if (!v[128]) fw_0807AD7A(v, value, 128);                /* +128: something is recorded */
+  do *p++ = value; while (SEQ[0xCC] && p < v + 128 && *p == was);
+}
+
+/* A new or another session begins with the drum mixer as at the start: nothing muted, no solo, all levels full. The stock code kept those of the last one. */
+AT("h_seq") void fresh(void) { fw_0807AD7A((void *)0x20010AB4, 0, 144); fw_0807AD7A((void *)0x20010B44, 127, 72); fw_0801F040(); }
+
+/* A song's start sends Program Change, Bank and Volume, as a pattern's does. */
+AT("h_seq") void song_start(void) { fw_0801EE00(); fw_08020D1C(); }
+
+/* A note recorded a little early is due again when quantising or swing puts it later, and sounded twice. What is recorded is remembered with its tick; due within a
+   step from then, it is left out, once. `what`: for single notes and pads the pattern, track and step, for the notes in the pattern's list the address of the 4th byte there. */
+AT("h_seq") __attribute__((noinline)) void by_hand(u32 what) { if (SEQ[0xCC]) { u32 i = HAND->n++ & 15; HAND->l[i].tick = TICKS; HAND->l[i].at = what; } }
+AT("h_seq") u32 live_step(u32 step, signed char *nudge, int n) { *nudge = n; by_hand(PATTERN << 16 | SEQ[0xD3] << 8 | step); return step; }
+AT("h_seq") void due(u32 *kept, u32 what) {
+  if (what < 0x10000) what |= PATTERN << 16;
+  for (u32 i = 0; i < 16; i++) if (HAND->l[i].at == what && TICKS - HAND->l[i].tick <= 24) { HAND->l[i].at = (u32)kept; kept[4] += kept[2]; return; }     /* no longer anybody's; go on behind it */
+}
+/* live_note: an entry is in the list, r4 its address; r1 must stay, the stock callers find the step there. The other two are called in the timer's interrupt where a note
+   is due: r6 is a list's entry; or r6 is the track, r7 the step. r3: how far to go on when it is left out. Then what these calls replaced. */
+AT("h_seq") __attribute__((naked)) void live_note(void) {
+  __asm__("push {r1, lr}\n mov r0, r4\n bl by_hand\n pop.w {r1, lr}\n b.w fw_0801EBB0\n"
+          ".global event_due, step_due\n .thumb_func\n event_due:\n adds r1, r6, #3\n movw r3, #0x286\n b 1f\n .thumb_func\n step_due:\n orr.w r1, r7, r6, lsl #8\n movs r3, #0x82\n"
+          "1: push.w {r0, r2, r3, r12, lr}\n mov r0, sp\n bl due\n pop.w {r0, r2, r3, r12, lr}\n add.w r3, r5, r5, lsl #5\n cmp.w r12, #1\n bx lr\n");
+}
+
+/* Track Type: Drum takes channel 10, as before, but the page says so; and a track that leaves Drum gets its own number back when it still has 10. */
+AT("h_seq") void type_channel(u32 track, u32 type, u32 was) {
+  volatile u8 *c = SEQ + 4 + track * 33; u32 now = *c;
+  if (type != was) { if (type == 1) now = 9; else if (was == 1 && now == 9) now = track; }
+  *c = now; *(volatile u32 *)0x20014258 = now + 1;
+}
 
 static u32 off(void) { u32 p; __asm__ volatile("mrs %0, primask\n cpsid i" : "=r"(p) :: "memory"); return p; }
 static void on(u32 p) { __asm__ volatile("msr primask, %0" :: "r"(p) : "memory"); }
@@ -300,22 +473,22 @@ static void word(O *o, u32 v) { for (int i = 24; i >= 0; i -= 8) byte(o, v >> i)
 static void end(O *o) { out(o, 0xF7); flush(o, 4 + o->k); if (o->bad) ST->torn = 1; if (!ST->job) release(); }   /* no note of the unit's own inside a reply */
 
 /* ---- the librarian: whole files through memory, never card and MIDI at once ---- */
-#define F_OPEN  ((u32 (*)(void *, const char *, u32))0x08032D41)
-#define F_READ  ((u32 (*)(void *, volatile u8 *, u32, u32 *))0x08032EC9)
-#define F_WRITE ((u32 (*)(void *, volatile u8 *, u32, u32 *))0x0803305D)
-#define F_CLOSE ((u32 (*)(void *))0x0807995B)
-#define EXISTS  ((u32 (*)(const char *))0x0800B809)
-#define RENAME  ((u32 (*)(const char *, const char *))0x0800DB4D)
-#define UNLINK  ((void (*)(const char *))0x0807A28D)
-#define MKDIRS  ((void (*)(const char *))0x0807A23D)
-#define DIN_FREE ((u32 (*)(void))0x0802DF29)
+#define F_OPEN  fw_08032D40
+#define F_READ  fw_08032EC8
+#define F_WRITE fw_0803305C
+#define F_CLOSE fw_0807995A
+#define EXISTS  fw_0800B808
+#define RENAME  fw_0800DB4C
+#define UNLINK  fw_0807A28C
+#define MKDIRS  fw_0807A23C
+#define DIN_FREE fw_0802DF28
 #define DIN_RING ((volatile u32 *)0x20019A70)
 #define MOUNTED (*(volatile u8 *)0x2000EEA1)
 #define FIL_SIZE(f) ((f)[0x20C / 4])
 #define RUNNING (*(volatile u8 *)0x20010794 || *(volatile u8 *)0x200010A9)
-#define PLAYING (RUNNING || (((u32 (*)(void))0x0801F715)() & 1))     /* the sequencer; the
+#define PLAYING (RUNNING || (fw_0801F714() & 1))     /* the sequencer; the
    arpeggiator; the stock code's own question: chords held, or a key or note in the last 1.5 s */
-#define REMOUNT ((void (*)(void))0x0800B661)
+#define REMOUNT fw_0800B660
 /* Never on an empty slot: the driver would keep that error, and the stock code's try with the next card would fail (up to version 11). Both looks at the switch: a card
    that went in just now gets the stock code's 0.3 s first. build.py gives the stock driver's one wait without an end, for a card that sends no data, a limit. */
 static __attribute__((noinline)) void remount(void) {
@@ -505,13 +678,13 @@ static u32 catch(u32 ports, u32 quiet, u32 *msgs, u32 *len, char *name) {
 
 /* ---- the panel: what a browser page needs ---- */
 #define KEYS 78
-#define EVENT_KEY ((void (*)(u32, u32, u32))0x0800AEE9)   /* into the stock code's own queue */
-#define OLD_KNOB ((void (*)(u32, u32, int))0x080170ED)
+#define EVENT_KEY fw_0800AEE8   /* into the stock code's own queue */
+#define OLD_KNOB fw_080170EC
 void knob_hook(u32 k, u32 kind, int d);
 #define KNOB knob_hook
-#define OLD_FLUSH ((void (*)(void *, const int *, const u8 *))0x08009015)
-#define LCD_COMMAND ((void (*)(u32))0x0802DD55)
-#define LCD_WORD ((void (*)(u32))0x0802DDB9)
+#define OLD_FLUSH fw_08009014
+#define LCD_COMMAND fw_0802DD54
+#define LCD_WORD fw_0802DDB8
 #define LCD_DATA (*(volatile u8 *)0x60010000)
 #define LCD_TIMING (*(volatile u32 *)0xA0000004)
 #define LCD_BUSY (*(volatile u8 *)0x2000DD35 != 1)        /* its DMA */
@@ -608,8 +781,8 @@ static void state(void) {
 /* ---- the session on a card that is put in after the start ---- */
 #define CHANGED (*(volatile u8 *)0x20011D78)              /* the stock code saves the session to the card when this is set */
 #define AUTOSAVE (*(volatile u8 *)0x200140AC)
-#define LOAD_FILE ((u32 (*)(const char *))0x08010AC5)
-#define SHOW ((void (*)(u32))0x08016A7D)                  /* builds the page again */
+#define LOAD_FILE fw_08010AC4
+#define SHOW fw_08016A7C                  /* builds the page again */
 #define SESSION "0:/state/session.kbs"
 #define RESCUE "0:/state/session.kbs.tmp"                 /* the stock code's own: the only good one if the power failed while it saved */
 /* It started without a card and one is there now: the session on it is the owner's. When the stock code is about to save over it, it gets another name. */
@@ -629,23 +802,68 @@ static void keep_session(void) {
   if (!keep_one(SESSION) || !keep_one(RESCUE)) AUTOSAVE = 0;      /* then nothing is saved until the next start */
 }
 #define LENT (*(volatile u32 *)0x20010D4C != 0)           /* to a computer, as a USB drive */
+/* ---- "USB Drive": the card lent to a computer. The stock code answers the computer from the USB interrupt, where its own clock stands still, so its limits never
+   come; it goes on without a card; and it takes a failed read or write for a good one. Now: it isn't opened without a card, it closes by itself when the card is taken
+   out, like after "eject" on the computer, and what failed is said to have failed. A card is never changed for another while lent: the computer would write the
+   contents of the first onto the second. build.py gives the data waits of the transfer, used by nothing else, a limit of 1 s in the card interface itself. */
+#define SD 0x2000EBB8
+#define SD_STATE (*(volatile u8 *)0x2000EBEC)
+#define SD_ERROR (*(volatile u32 *)0x2000EBF0)            /* cleared as a transfer begins */
+#define SD_CLOCK (*(volatile u32 *)0x40023844 & 0x800)    /* without it the stock driver's waits take forever */
+#define CARD_STATE fw_080305DC             /* 4: ready for the next, 5 to 7: at work, less: it doesn't answer, or has forgotten that it was chosen */
+#define CARD_STOP fw_080307E0
+#define DRIVE_READ fw_08030FCC
+#define DRIVE_WRITE fw_080310B8
+#define DRIVE_CLOSE (*(volatile u32 *)0x20014F24)         /* the computer has ejected it: the main loop closes it */
+static int drive_there(void) {                            /* TK->out from 30 on: the card was out, 3 ms or more. It stays so until the drive is closed */
+  for (u32 t = CYCLES; !SLOT;) if (CYCLES - t > 504000) { TK->out = 1000; break; }
+  return TK->out < 30 && SD_STATE && SD_CLOCK;
+}
+AT("d_read") int drive_read(u8 lun, u8 *to, u32 at, u16 n) { return drive_there() && !DRIVE_READ(lun, to, at, n) ? 0 : -1; }
+AT("d_write") int drive_write(u8 lun, u8 *from, u32 at, u16 n) {
+  return drive_there() && !DRIVE_WRITE(lun, from, at, n) && !SD_ERROR && drive_there() && (CARD_STATE(SD) & 15) == 4 ? 0 : -1;
+}
+/* in place of the stock wait before and after a transfer, 400,000 questions long */
+AT("d_settle") void drive_settle(void) {
+  u32 t = CYCLES, silent = 0, stopped = 0;
+  while (drive_there()) {
+    u32 is = CARD_STATE(SD) & 15;
+    if (is == 4) return;
+    if ((is == 5 || is == 6) && !stopped) { stopped = 1; CARD_STOP(0x40012C00); }          /* a transfer broke off in the middle, and the card waits for its end */
+    if ((is < 4 && ++silent == 3) || CYCLES - t > 168000000) TK->out = 1000;     /* it isn't coming back: close the drive */
+  }
+}
+/* A piece of a read after the first that fails: the computer must not take the report for data */
+AT("d_scsi") int drive_scsi(void *usb, u32 lun, void *command) {
+  int r = fw_0802CB10(usb, lun, command);
+  if (r < 0) fw_0802CAC8(usb);
+  return 0;
+}
 /* The settings, as the stock start reads them */
-#define READ_SETTINGS ((u32 (*)(void *))0x08027C71)       /* 0: they are there and can't be read, or no card */
-#define USE_SETTINGS ((void (*)(const void *))0x08027CAD)
+#define READ_SETTINGS fw_08027C70       /* 0: they are there and can't be read, or no card */
+#define USE_SETTINGS fw_08027CAC
 #define SAVE_SETTINGS (*(volatile u8 *)0x200107D8)        /* they are saved by themselves */
 #define SETTINGS_CHANGED (*(volatile u8 *)0x20010AAD)
 #define SETTINGS_OLD (*(volatile u8 *)0x20011D79)         /* of an older version: to be saved anew */
 #define SETTINGS_UNREAD (*(volatile u8 *)0x20010C45)      /* 0: those in use came from the card's file */
-#define CARD_STATE ((u32 (*)(u32))0x080305DD)
 /* Started without the card, the unit runs on its defaults. They aren't written over the owner's file; on a card that has none they are kept like any others. */
 static int may_save(void) {
   if (SAVE_SETTINGS || !MOUNTED) return 1;
   if (SETTINGS_UNREAD && there("0:/settings/settings.dat")) return 0;
   return SAVE_SETTINGS = 1;
 }
-AT("c_settings") void save_settings(void) { if (may_save()) ((void (*)(void))0x0801E915)(); }      /* in place of the stock function where it is called at once: a knob was assigned */
+AT("d_open") void drive_open(void) {                      /* the menu's "USB Drive". A card without a file system may be lent, to be formatted there */
+  if (!MOUNTED) {                                         /* the stock code saves the session and the settings first: as in main_hook(), not a start without a card over the owner's */
+    remount();
+    if (MOUNTED) { if (SETTINGS_CHANGED && !may_save()) SETTINGS_CHANGED = 0; if (ST->ours && CHANGED) keep_session(); }
+  }
+  if (SLOT && (MOUNTED || *(volatile u8 *)0x200000F0 == 13)) fw_080290C8();
+  else fw_08029730();                    /* "SD Card Info": it says "SD card not mounted" */
+}
+AT("c_settings") void save_settings(void) { if (may_save()) fw_0801E914(); }      /* in place of the stock function where it is called at once: a knob was assigned */
 static void card(void) {
-  if (!CARD_IN || LENT) { if (!CARD_IN) { ST->tries = 0; ST->tried = MS; } ST->was = TK->out = 0; return; }
+  if (LENT) { if (TK->out >= 30) DRIVE_CLOSE = 1; ST->was = 0; return; }
+  if (!CARD_IN) { ST->tries = 0; ST->tried = MS; ST->was = TK->out = 0; return; }
   if (!ST->was) { ST->was = 1; TK->out = 0; }             /* it went in just now, and the stock code has tried it */
   if (TK->out >= 30 && SLOT) {                            /* out and in again while the main loop was held up: the stock code hasn't seen it, and the card has forgotten who it is */
     TK->out = 0;                                          /* or only the switch jumped: a card that still answers as the one chosen (4: ready, and up) is left alone */
@@ -675,9 +893,9 @@ static void begin_here(void) {
 }
 
 /* ---- the card's SYX folder, for the computer ---- */
-#define F_OPENDIR  ((u32 (*)(void *, const char *))0x080329F5)
-#define F_READDIR  ((u32 (*)(void *, void *))0x080325C9)
-#define F_CLOSEDIR ((u32 (*)(void *))0x08079939)
+#define F_OPENDIR  fw_080329F4
+#define F_READDIR  fw_080325C8
+#define F_CLOSEDIR fw_08079938
 /* CATCHnn.TMP: what a card that failed has left. It isn't shown and can't be asked for */
 static int ours_tmp(const u8 *s) {
   const char *t = "CATCH"; u32 i = 0;
@@ -762,22 +980,22 @@ static u32 commit(u32 sum) {                              /* busy, or an error o
 
 /* ---- on the pattern page: the bank's name and MIDI channel, above the knobs' names. Two labels of the unit's own LVGL 9, on its top layer, which the
    stock pages never clear ---- */
-#define TITLE     ((u32 (*)(void))0x0800E149)             /* the stock code's own choice of the word at the top left */
+#define TITLE     fw_0800E148             /* the stock code's own choice of the word at the top left */
 #define COVERED   (*(volatile u32 *)0x20014830 || *(volatile u32 *)0x20014F70 || *(volatile u8 *)0x20017310)   /* a big knob, a chord's name, the name editor: over the page, with its title unchanged */
 #define P_PLAY    0x0807CDF7
 #define DISPLAY   (*(u32 *)0x2000FD78)                    /* lv_global's default display; its top layer is at 0x2C4 */
-#define LV_LABEL  ((u32 (*)(u32))0x0806BDFD)
-#define LV_FONT   ((void (*)(u32, u32))0x080764DD)
-#define LV_COLOUR ((void (*)(u32, u32))0x080764C1)
-#define LV_POS    ((void (*)(u32, int, int))0x08035C35)
-#define LV_WIDTH  ((void (*)(u32, int))0x08035C81)
-#define LV_ALIGN  ((void (*)(u32, u32))0x0807662D)
-#define LV_TEXT   ((void (*)(u32, const char *))0x0806CEE1)
-#define LV_FLAG   ((void (*)(u32, u32))0x08037E0D)
-#define LV_UNFLAG ((void (*)(u32, u32))0x08037EB5)
+#define LV_LABEL  fw_0806BDFC
+#define LV_FONT   fw_080764DC
+#define LV_COLOUR fw_080764C0
+#define LV_POS    fw_08035C34
+#define LV_WIDTH  fw_08035C80
+#define LV_ALIGN  fw_0807662C
+#define LV_TEXT   fw_0806CEE0
+#define LV_FLAG   fw_08037E0C
+#define LV_UNFLAG fw_08037EB4
 #define HIDDEN 1
-#define WHITE ((u32 (*)(void))0x0800DBD9)                 /* of the colour theme in use */
-#define RED   ((u32 (*)(void))0x0800DC29)
+#define WHITE fw_0800DBD8                 /* of the colour theme in use */
+#define RED   fw_0800DC28
 static void bank_line(void) {
   const u8 *seq = (const u8 *)0x200106C8; u32 t = seq[0xD3], on = TITLE() == P_PLAY && t < 6 && !COVERED;
   if (!on) {
@@ -820,7 +1038,7 @@ static void serve(void) {
   if (op == 0x70 && n == 1) { screen(p[0]); return; }
   if (op == 0x78 && n == 0) { state(); return; }
   if (panel(op, p, n)) { begin(&o, 0x73); end(&o); return; }
-  if (op == 0 && n == 0) { begin(&o, 1); out(&o, 'K'); out(&o, 'B'); out(&o, 12); out(&o, 23); end(&o); return; }    /* version; 1 monitor, 2 librarian, 4 panel, 8 was built-in banks, 16 files */
+  if (op == 0 && n == 0) { begin(&o, 1); out(&o, 'K'); out(&o, 'B'); out(&o, VERSION); out(&o, 23); end(&o); return; }    /* version; 1 monitor, 2 librarian, 4 panel, 8 was built-in banks, 16 files */
   if (op == 0x50 && n == 7) {
     u32 l = sept(p + 5, 2);
     if (l && l <= 256 && readable(a, l)) { begin(&o, 0x51); while (l--) byte(&o, *(volatile u8 *)a++); end(&o); return; }
@@ -899,16 +1117,16 @@ static void serve(void) {
 #define KEYS_R (*(volatile u8 *)0x200103CE)
 #define KEYS_AT ((volatile u8 *)0x2000E229)
 #define TOOLS_LIST (*(volatile u8 *)0x200107BE && *(volatile u8 *)0x2001721D == 1)  /* MIDI Tools at its list; 2 is the import page (seen on the unit) */
-#define LV_OBJ    ((u32 (*)(u32))0x0803648D)
-#define LV_BARE   ((void (*)(u32))0x0803AC2D)
-#define LV_SIZE   ((void (*)(u32, int, int))0x08035D41)
-#define LV_BG     ((void (*)(u32, u32, u32))0x0803B3A5)
-#define LV_OPA    ((void (*)(u32, u32, u32))0x0803B3CD)
-#define LV_LONG   ((void (*)(u32, u32))0x0806CD41)
-#define LV_DELETE ((void (*)(u32))0x0803BBD5)
-#define DIM   ((u32 (*)(void))0x0800DBED)
-#define BLACK ((u32 (*)(void))0x0800DB9D)
-#define MARKED ((u32 (*)(void))0x0800DBC5)
+#define LV_OBJ    fw_0803648C
+#define LV_BARE   fw_0803AC2C
+#define LV_SIZE   fw_08035D40
+#define LV_BG     fw_0803B3A4
+#define LV_OPA    fw_0803B3CC
+#define LV_LONG   fw_0806CD40
+#define LV_DELETE fw_0803BBD4
+#define DIM   fw_0800DBEC
+#define BLACK fw_0800DB9C
+#define MARKED fw_0800DBC4
 #define SMALL 0x080A547C
 #define MIDDLE 0x080A54A0
 #define LARGE 0x080A54C4
@@ -1084,7 +1302,7 @@ static void ui_key(u32 key, u32 down) {
 }
 /* before the stock main function takes the keys. A key that went down before our page was there comes up for the stock code too, or its note would sound on */
 static void went(const volatile u8 *e) { if (e[0] < 96) { if (e[1]) UI->down[e[0] >> 5] |= 1u << (e[0] & 31); else UI->down[e[0] >> 5] &= ~(1u << (e[0] & 31)); } }
-#define KEY_IN ((void (*)(u32, u32, u32))0x0800AEE9)      /* into the stock queue */
+#define KEY_IN fw_0800AEE8      /* into the stock queue */
 static void ui_keys(void) {
   if (UI->open) {
     u8 up[32]; u32 n = 0;
@@ -1131,8 +1349,251 @@ static void ui_pass(void) {
   else if (UI->open == SAVING && MS - UI->t0 > 120) save_it();                   /* first the screen says so */
 }
 
+/* Notes held on the keys. The stock code works out a note's channel and number again when the key comes up, and by then the page, the track, its octave, the play channel
+   or the arpeggio may have changed: the note sounded on. We remember them as the note goes out. */
+#define SEND fw_0801C3C8                 /* status, note, velocity, 3, port */
+#define KEY_NOTES ((volatile u8 *)0x20010C11)             /* the note of each of the 24 keys on the play pages, 0xFF: none; now in the sequencer too */
+#define RECORD_OFF fw_080205A4
+#define KEY_LIGHT fw_0800B064
+#define PLACE ((*(volatile u32 *)0x20010798 & 0xFF00FF00) | *(volatile u8 *)0x20010794)      /* the pattern, the track, and whether it plays */
+#define RECORDED ((volatile u8 *)0x2000FCD4)              /* the steps that notes still held were recorded on: 12 pads, 128 notes; 0xFF: none */
+#define PADS_HELD (*(volatile u8 *)0x20014730)            /* the pads (and chords from outside) that are held */
+#define CHORDS_HELD (*(volatile u8 *)0x20017382)          /* and the chord keys of the Diatonic page */
+#define CHORD_HELD ((volatile u8 *)0x2001737A)
+#define CHORD_STOP fw_0801C964
+#define CHORD_PLAY fw_0801D638
+#define PAD_DOWN fw_0801B16C
+#define PAD_UP fw_0801DB58                 /* plays the one below again */
+/* The length of a note being recorded was written to the same step of whatever pattern and track are there when it ends. It now keeps the length it has.
+   The same after Stop: a key let go then left its step behind, for the next key up */
+AT("n_notes") static __attribute__((noinline)) void same_place(void) {
+  u32 p = PLACE;
+  if (p != UI->place) { UI->place = p; for (u32 i = 0; i < 140; i++) RECORDED[i] = 0xFF; }
+}
+AT("n_notes") __attribute__((noinline)) void note_out(u8 *m) { SEND(m); }
+AT("n_notes") __attribute__((noinline)) void held_on(u8 *m) { UI->held[m[1]] = m[0] - 0x8F; note_out(m); }
+AT("n_notes") void own_on(u8 *m) { KEY_NOTES[UI->key] = m[1]; held_on(m); }
+AT("n_notes") __attribute__((noinline)) void held_off(u8 *m) {
+  u8 *h = &UI->held[m[1]];
+  same_place();
+  if (*h) { m[0] = *h + 0x7F; *h = 0; }
+  note_out(m);
+}
+/* Each key before the stock code looks at it. A key that comes up ends its own note here; the stock code's three calls that did it are gone, the rest of its work stays */
+AT("n_notes") __attribute__((noinline, used)) static void key_first(u32 key, u32 down) {
+  same_place();
+  UI->key = key;
+  if (down) { if (key - 24 < 32) UI->under = PADS_HELD; return; }
+  u32 note;
+  if (key >= 24 || (note = KEY_NOTES[key]) > 127) return;
+  if (!UI->held[note]) { if (LIVE[0] == 5) KEY_NOTES[key] = 0xFF; return; }      /* an outside key ended it. In the sequencer the stock code doesn't look at the table */
+  u32 m = note << 8 | 3 << 24;
+  KEY_NOTES[key] = 0xFF;
+  held_off((u8 *)&m); RECORD_OFF(note); KEY_LIGHT(key, 0);
+}
+/* in place of "ldrb.w fp, [r4]", with the key in r5 and whether it went down in r9 */
+AT("n_notes") __attribute__((naked)) void key_event(void) {
+  __asm__ volatile("push {r4, lr}\n mov r0, r5\n mov r1, r9\n bl key_first\n ldrb.w r11, [r4]\n pop {r4, pc}");
+}
+AT("n_notes") void pedal(u8 *m) { if (m[2]) UI->pedal = m[0]; else if (UI->pedal) { m[0] = UI->pedal; UI->pedal = 0; } note_out(m); }
+AT("n_notes") static __attribute__((noinline)) void chord_off(void) { CHORD_STOP(); }
+/* Chord keys and pads together on the Diatonic page: the stock code stopped the chord when either came up, though the other was held.
+   A chord key or a pad came up and it wants to stop the chord: */
+AT("n_notes") void chord_stop(void) {
+  u32 n = PADS_HELD;
+  if (UI->key >= 56 && (n | CHORDS_HELD)) return;         /* a pad that is empty, or was only stored to */
+  if (n) {
+    if (n <= UI->under) { PAD_DOWN(0x7F00, 0, 0, 0); PAD_UP(0x7F00); }       /* the pad was there first: it sounds again. Else it sounds already */
+    LIVE[4] = 1;
+  } else chord_off();
+}
+/* the last pad came up */
+AT("n_notes") void pads_empty(void) {
+  u32 n = CHORDS_HELD;
+  if (!n) { chord_off(); return; }
+  if (!UI->under) CHORD_PLAY(CHORD_HELD[n - 1], LIVE[3]);
+  UI->under = 0; LIVE[4] = 1;
+}
+/* Mute and Solo stopped only the notes of tracks with one voice. When a track falls silent, from wherever, its up to 12 notes are due now, and the timer's interrupt ends them;
+   so is the chord, if this track played it, and the stock main loop ends that */
+#define IS_SILENT fw_08020E70
+#define NOTE_ENDS ((volatile u32 *)0x200102AC)
+#define NOW_TICK (*(volatile u32 *)0x20012598)
+#define CHORD_TRACK (*(volatile u8 *)0x2001755A)
+#define CHORD_ENDS (*(volatile u32 *)0x20017548)          /* in milliseconds */
+AT("n_notes") static __attribute__((noinline)) void silence(void) {
+  for (u32 t = 0; t < 6; t++) {
+    u32 now = IS_SILENT(t), was = UI->silent[t];
+    UI->silent[t] = now;
+    if (now <= was) continue;
+    if (CHORD_TRACK == t) CHORD_ENDS = MS;
+    for (u32 i = 0; i < 12; i++) NOTE_ENDS[12 * t + i] = NOW_TICK;
+  }
+}
+/* ---- pads, banks and files: errors of the stock firmware put right. What could be changed in place is in build.py; here is what needs room, in assembler where that is
+   smaller. A function called fw_ and an address is the maker's: build.py takes the address from the name, and a call is 4 bytes instead of 10 ---- */
+
+/* A file opened in MIDI Tools lays its first chords on the pads, and a tap there lays another. X wrote them over the owner's pads on the card. Now his pads are put
+   aside before the first (0x2001761E: that was done since the page was opened), and come back, with their lights, when it is closed; what was laid on a pad that was
+   empty stays. A pad: 44 bytes, the first says that it is in use. 0x6407DDF0: the end of BUF, which MIDI Tools don't use, and we don't while they are open */
+_Static_assert(0x6407DDF0 + 12 * 44 == (u32)ST, "the pads put aside end where ST begins: the loop looks for 13 zero bits");
+AT("p_files") __attribute__((naked)) void pads_lay(void) {
+  __asm__("push {r4, lr}\n ldr r4, 8f\n ldrb r0, [r4]\n cbnz r0, 1f\n movs r0, #1\n strb r0, [r4]\n ldr r0, 9f\n ldr r1, 7f\n mov.w r2, #528\n bl fw_0807BAF4\n"          /* memcpy */
+          "1: bl fw_080270AC\n pop {r4, pc}\n"
+          ".global pads_back\n .thumb_func\n pads_back: push {r3, r4, r5, lr}\n ldr r4, 9f\n ldr r5, 7f\n"
+          "2: ldrb r3, [r4]\n cbz r3, 3f\n mov r0, r5\n mov r1, r4\n movs r2, #44\n bl fw_0807BAF4\n"
+          "3: adds r4, #44\n adds r5, #44\n lsls r3, r4, #19\n bne 2b\n bl fw_0800FA84\n bl fw_0807A27C\n pop {r3, r4, r5, pc}\n"                               /* the lights; the card */
+          ".p2align 2\n 7: .word 0x200010DC\n 8: .word 0x2001761E\n 9: .word 0x6407DDF0\n");
+}
+/* While a file's chords lie there (0x2001761E), the pads aren't written to the card: a tap did, and with the power gone before X the owner's were lost. pads_back() writes them.
+   editor_opens: the voicing editor wrote the pad as it opened; what is left of that is "draw the page again" */
+AT("p_files") __attribute__((naked)) void pads_save(void) {
+  __asm__("ldr r3, 8f\n ldrb r3, [r3]\n cbnz r3, 1f\n b.w fw_0807A27C\n 1: bx lr\n"
+          ".global editor_opens\n .thumb_func\n editor_opens: ldr r2, 9f\n ldr r3, [r2]\n adds r3, #1\n str r3, [r2]\n bx lr\n .p2align 2\n 8: .word 0x2001761E\n 9: .word 0x200141DC\n");
+}
+/* "Save Bank (name)" and "Save Sequence (name)" write over the file of that name. The names (at 8 and 9) stayed when the pads or the sequence had come from somewhere
+   else since: a pad library's bank that is kept, a sequence with pads of its own, a project */
+AT("p_files") __attribute__((naked)) void library_kept(void) {
+  __asm__("ldr r3, 8f\n strb r2, [r3]\n b.w fw_0801F734\n"                               /* r2 is 0 here */
+          ".global song_pads\n .thumb_func\n song_pads: ldr r3, 8f\n mov.w r12, #0\n strb.w r12, [r3]\n b.w fw_0801F750\n"
+          ".global project_names\n .thumb_func\n project_names: movs r3, #0\n ldr r2, 8f\n strb r3, [r2]\n ldr r2, 9f\n strb r3, [r2]\n b.w fw_08079FA8\n"
+          ".p2align 2\n 8: .word 0x200126E1\n 9: .word 0x20013B4D\n");
+}
+/* The voicing editor knows roots and shapes. A pad stored in Diatonic has a key, a scale and a degree: the editor showed it empty. In place of its look at the pad's kind
+   (r3: the pad, r4: the editor, r5: the pad's number, r0: the pads): for such a pad it gets one with the same chord as root and shape. */
+AT("p_files") __attribute__((naked)) void edit_diatonic(void) {
+  __asm__("ldrb r2, [r3, #2]\n cmp r2, #2\n bne 1f\n mov r6, lr\n"
+          "ldrb r0, [r3, #6]\n ldrb r1, [r3, #7]\n ldrb r2, [r3, #5]\n mov r8, r1\n"
+          "ldrsb.w r7, [r4, #0x8C]\n cmp r2, #7\n itt eq\n addeq r7, #12\n moveq r2, #0\n"      /* the 8th degree is the first, an octave up; r7: Diatonic's own octave */
+          "bl fw_08025E24\n add r7, r0\n mov r0, r8\n mov r1, r2\n bl fw_08025E04\n"
+          "add r3, sp, #8\n strb r7, [r3, #4]\n strb r0, [r3, #5]\n movs r2, #0x2C\n mls r0, r2, r5, r3\n movs r2, #1\n mov lr, r6\n"
+          "1: cmp r2, #4\n bx lr\n");
+}
+/* The editor writes a new pad, and the inversion was left out. r2: the pad; sp + 0x10: the new one. The place of the inversion depends on the pad's kind; pads of plain notes have none */
+AT("p_files") __attribute__((naked)) void edit_inversion(void) {
+  __asm__("ldrb r6, [r2, #2]\n cmp r6, #5\n beq 1f\n cmp r6, #2\n bhi 2f\n ite eq\n ldrbeq r6, [r2, #8]\n ldrbne r6, [r2, #6]\n b 3f\n 1: ldrb r6, [r2, #0x1E]\n b 3f\n 2: movs r6, #0\n"
+          "3: strb.w r6, [sp, #0x2C]\n ldrb.w r2, [r2, #0x20]\n bx lr\n");
+}
+/* A few words (r0) over the page, for 1.2 seconds: the page the stock code shows for a knob that is turned (0x20014830; its bar is 8 before), handed to what takes a chord's
+   name away again (0x20014F70, and its time), as the time of the first is a setting that may be 0 */
+AT("p_files") __attribute__((naked)) void say(const char *what) {
+  __asm__("push {r4, lr}\n mov r4, r0\n bl fw_080161C0\n movs r2, #0\n movs r3, #1\n push {r2, r3}\n mov r2, sp\n mov r1, r4\n bl fw_08016708\n"
+          "ldr r4, 8f\n ldr r0, [r4]\n movs r1, #1\n bl fw_08037E0C\n ldr r0, [r4, #8]\n ldr r1, [r4, #12]\n movs r2, #0\n str r2, [r4, #8]\n str.w r0, [r4, #0x748]\n str.w r1, [r4, #0x74C]\n"
+          "pop {r2, r3, r4, pc}\n .p2align 2\n 8: .word 0x20014828\n");
+}
+/* The rows that save threw a bad result away, and did nothing without a card. The unit's own saving doesn't come through here: it would say so every 3 seconds */
+AT("p_files") __attribute__((naked)) void save_bank(void) {
+  __asm__("push {r3, lr}\n bl fw_08016B8C\n b 1f\n"
+          ".global save_project\n .thumb_func\n save_project: push {r3, lr}\n bl fw_08018250\n b 1f\n"
+          ".global save_sequence\n .thumb_func\n save_sequence: push {r3, lr}\n bl fw_0800F7AC\n"
+          "1: cbnz r0, 2f\n adr r0, 3f\n bl say\n movs r0, #0\n 2: pop {r3, pc}\n .p2align 2\n 3: .asciz \"Save failed\"\n .p2align 2\n");
+}
+/* MIDI Tools' Save Memory Bank names the bank after the MIDI file, and wrote over a bank of that name: now it takes the next free one, "name 2". In place of the call that
+   makes the path (r0: to, r1: its room, r2: "/banks/%s.kmb", r3: the name, 64 bytes; the unit's list shows none longer than 59) */
+AT("p_files") __attribute__((naked)) void free_name(void) {
+  __asm__("push {r0, r1, r2, r3, r4, r5, r6, lr}\n mov r0, r3\n bl fw_08008284\n cmp r0, #56\n it hi\n movhi r0, #56\n ldr r3, [sp, #12]\n adds r4, r0, r3\n movs r5, #2\n"
+          "1: ldm.w sp, {r0, r1, r2, r3}\n bl fw_0807BCA0\n ldr r0, [sp]\n bl fw_0800B808\n cbz r0, 2f\n"          /* snprintf; is there such a file? */
+          "mov r0, r4\n movs r1, #6\n adr r2, 3f\n mov r3, r5\n adds r5, #1\n bl fw_0807BCA0\n b 1b\n 2: pop {r0, r1, r2, r3, r4, r5, r6, pc}\n .p2align 2\n 3: .asciz \" %u\"\n");
+}
+/* F1 in MIDI Tools on a file it can't play did nothing. In place of the call that draws the list again. r5: is one playing (X comes here too, with something else in it);
+   r6: -1 if F1 was there to stop it, or there is no file at all; else an address */
+AT("p_files") __attribute__((naked)) void play_tried(void) {
+  __asm__("push {r3, lr}\n bl fw_0802A784\n ldr r3, 3f\n cmp r3, r5\n bne 1f\n ldrb r3, [r5]\n cbnz r3, 1f\n cmp r6, #0\n ble 1f\n adr r0, 2f\n bl say\n 1: pop {r3, pc}\n"
+          ".p2align 2\n 2: .asciz \"Can't play\"\n .p2align 2\n 3: .word 0x2001528D\n");
+}
+/* "Save As" with a name that is there already: the first OK asks, with the stock code's own words, the second goes on. In the name editor (r6; r3: what it does with
+   the name). Asked for one name (its sum is kept in two free bytes of the editor, which are 0 when it opens), it asks again for another */
+extern u32 fw_0800B808(const char *);                     /* is there such a file? */
+extern int fw_0807BCA0(char *, u32, const char *, ...);   /* snprintf */
+extern void fw_080743F8(char *, const char *), fw_0806CEE0(u32, const char *);
+AT("p_ask") u32 may_replace(char *ed) {
+  static const u32 where[][3] = {{0x08010E49, 0x080A6FCF, 0x080F8F13}, {0x08010FC1, 0x080A7079, 0x080A6FE1}, {0x080145C1, 0x080A6FBE, 0x080A70AE}};     /* "/banks", ".kmb"; projects; sequences */
+  u32 sum = 1; char name[64], file[96];
+  for (u32 i = 1; i < 18; i++) sum = sum * 31 + ed[i];
+  if (*(u16 *)(ed + 0x12) != (u16)sum) for (u32 i = 0; i < 3; i++) if (*(u32 *)(ed + 0x20) == where[i][0]) {
+    fw_080743F8(name, ed + 1); fw_0807BCA0(file, 96, (const char *)0x080A6FD9, where[i][1], name, where[i][2]);
+    if (fw_0800B808(file)) { *(u16 *)(ed + 0x12) = sum; fw_0806CEE0(*(u32 *)(ed + 0x54), (const char *)0x080AADC8); return 0; }
+  }
+  ed[0] = 0; return 1;
+}
+AT("p_ok") __attribute__((naked)) void name_done(void) { __asm__("push {r3, lr}\n mov r0, r6\n bl may_replace\n cmp r0, #0\n pop {r3, pc}\n"); }
+
+/* ---- Diatonic: the chords of a scale ----
+   The stock table has the chord kinds of the first ten scales; every later scale played those of Major, with notes that aren't in it. These are the other 39 (Chromatic keeps
+   Major's): the kind of chord, one of the unit's own, on each of the seven keys. In a scale of seven notes, the major, minor, diminished or augmented chord of every second note of the scale; else
+   the one it had if that stays in the scale, or the plainest one that stays in the scale; and where none does, the major or minor chord with one note outside. */
+AT("d_kinds") const u8 KINDS[39][7] = {
+  {1, 2, 2, 1, 1, 2, 3}, {1, 12, 2, 12, 2, 1, 12}, {3, 2, 3, 1, 3, 2, 3}, {6, 6, 6, 6, 6, 6, 6},      /* Chromatic, Pentatonic, Diminished, Whole Tone */
+  {2, 2, 12, 16, 6, 12, 1}, {2, 1, 12, 2, 12, 2, 1}, {1, 12, 2, 12, 2, 1, 12}, {2, 17, 6, 16, 1, 1, 2},      /* Blues 2, Pentatonic Minor, Pentatonic Major, Hungarian Minor */
+  {6, 1, 1, 2, 12, 6, 12}, {2, 16, 1, 12, 1, 2, 16}, {6, 3, 6, 2, 6, 6, 1}, {12, 2, 1, 12, 2, 12, 2},      /* Persian, Hirojoshi, Arabian, Scottish */
+  {1, 1, 2, 2, 17, 6, 16}, {1, 1, 2, 2, 17, 6, 16}, {6, 6, 1, 6, 3, 6, 2}, {6, 2, 1, 1, 6, 3, 12},      /* Hungarian Folk, Byzantine, Leading Tone, Enigmatic */
+  {1, 1, 3, 3, 2, 2, 6}, {1, 3, 3, 2, 2, 6, 1}, {1, 3, 3, 3, 2, 2, 16}, {1, 1, 3, 2, 3, 6, 2},      /* Overtone, Hindu, Hungarian Major, Spanish Gypsy */
+  {17, 6, 16, 1, 1, 2, 2}, {2, 6, 1, 6, 2, 1, 6}, {2, 6, 1, 1, 3, 3, 2}, {2, 1, 6, 2, 6, 1, 6},      /* Oriental, Gypsy Minor, Javanese, Neapolitan Minor */
+  {2, 6, 6, 1, 6, 3, 6}, {12, 16, 12, 3, 2, 12, 16}, {16, 1, 12, 1, 2, 16, 1}, {2, 12, 16, 12, 3, 2, 12},      /* Neapolitan Major, In Sen, Iwato, Kumoi */
+  {12, 2, 12, 2, 1, 12, 2}, {12, 2, 1, 12, 2, 12, 2}, {2, 13, 1, 16, 1, 2, 13}, {1, 12, 2, 12, 2, 1, 12},      /* Egyptian, Yo, Balinese, Mongolian */
+  {1, 6, 2, 6, 1, 6, 1}, {2, 17, 6, 12, 3, 2, 6}, {17, 1, 16, 3, 2, 6, 17}, {1, 2, 2, 1, 1, 3, 2},      /* Augmented, Pelog, Mystic, Bebop */
+  {1, 2, 1, 3, 1, 2, 3}, {1, 2, 2, 1, 1, 2, 1}, {3, 2, 2, 6, 2, 1, 1},      /* Bebop Dorian, Bebop Dominant, Spanish 8-Tone */
+};
+/* chord_type(scale, key), chord_root(key note, scale, key). In a scale of five or six notes the keys past its end played the first note again: now they go on, an octave up.
+   In assembler, as the callers count on r1 and r2 staying as they are */
+AT("d_chords") __attribute__((naked)) void chord_type(void) {
+  __asm__("cmp r1, #6\n bhi 1f\n cmp r0, #48\n it hi\n movhi r0, #10\n cmp r0, #9\n ite hi\n ldrhi r3, 8f\n ldrls r3, 9f\n rsb r0, r0, r0, lsl #3\n add r0, r3\n ldrb r0, [r0, r1]\n bx lr\n"
+          "1: movs r0, #1\n bx lr\n .p2align 2\n 8: .word KINDS - 70\n 9: .word 0x080B05B6\n");
+}
+AT("d_chords") __attribute__((naked)) void chord_root(void) {
+  __asm__("push {r2, r4, lr}\n cmp r2, #6\n bhi 2f\n cmp r1, #48\n bhi 2f\n ldr r3, 9f\n movs r4, #24\n mla r4, r4, r1, r3\n ldrb r3, [r4, #8]\n cmp r1, #11\n blo 1f\n"
+          "cmp r2, r3\n itt hs\n subhs r2, r3\n addhs r0, #12\n 1: cmp r2, r3\n bhs 2f\n add r4, r2\n ldrb r3, [r4, #9]\n add r0, r3\n uxtb r0, r0\n"
+          "2: pop {r2, r4, pc}\n .p2align 2\n 9: .word 0x080A57C4\n");
+}
+/* ---- the unit says what is on it: a line under ISLA's own at the start, and in Setup > About ----
+   The letters: Montserrat Medium (SIL Open Font License 1.1, Copyright 2024 The Montserrat.Git Project Authors), 10 rows of 4 bit points each, the first point of a byte in its high half */
+void fw_0801AD56(u32 *);
+void fw_0801AD1E(u32, u32, u32, u32);
+#define SAID_(n) "disk0rd v0." #n
+#define SAID(n) SAID_(n)
+AT("s_name") const char LETTERS[] = "0123456789disk rv.";
+AT("s_name") const u8 WIDTHS[] = {9, 5, 7, 7, 9, 7, 8, 8, 8, 8, 9, 4, 7, 8, 3, 5, 7, 3};
+AT("s_name") const u8 POINTS[] = {
+  0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0xBF, 0xFE, 0x70, 0x00, 0x0C, 0xFA, 0x7D, 0xF6, 0x00, 0x2F, 0xA0, 0x00, 0xEE, 0x00, 0x7F, 0x40, 0x00, 0xBF, 0x00, 0x9F, 0x10, 0x00, 0x9F, 0x20, 0x6F, 0x40, 0x00, 0xBF, 0x00, 0x2F, 0xB0, 0x00, 0xEE, 0x00, 0x0B, 0xFB, 0x7D, 0xF5, 0x00, 0x00, 0xBF, 0xFE, 0x70, 0x00,
+  0x00, 0x00, 0x00, 0xFF, 0xFB, 0x00, 0x66, 0xFB, 0x00, 0x00, 0xFB, 0x00, 0x00, 0xFB, 0x00, 0x00, 0xFB, 0x00, 0x00, 0xFB, 0x00, 0x00, 0xFB, 0x00, 0x00, 0xFB, 0x00, 0x00, 0xFB, 0x00,
+  0x00, 0x02, 0x00, 0x00, 0x2D, 0xFF, 0xFC, 0x00, 0xCE, 0x87, 0xBF, 0xA0, 0x00, 0x00, 0x0F, 0xD0, 0x00, 0x00, 0x3F, 0xA0, 0x00, 0x02, 0xFE, 0x10, 0x00, 0x3F, 0xF2, 0x00, 0x04, 0xFE, 0x20, 0x00, 0x5F, 0xF8, 0x66, 0x61, 0xCF, 0xFF, 0xFF, 0xF2,
+  0x00, 0x00, 0x00, 0x00, 0xCF, 0xFF, 0xFF, 0xC0, 0x46, 0x66, 0xFF, 0x50, 0x00, 0x09, 0xF7, 0x00, 0x00, 0x6F, 0xD0, 0x00, 0x00, 0x9F, 0xFF, 0x50, 0x00, 0x00, 0x3F, 0xE0, 0x10, 0x00, 0x0E, 0xF0, 0xEE, 0x87, 0xBF, 0xC0, 0x6E, 0xFF, 0xFC, 0x10,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x8F, 0x70, 0x00, 0x00, 0x05, 0xFB, 0x00, 0x00, 0x00, 0x2F, 0xE0, 0x00, 0x00, 0x00, 0xEF, 0x25, 0x80, 0x00, 0x0C, 0xF4, 0x0A, 0xF0, 0x00, 0x8F, 0xEA, 0xAF, 0xFA, 0x70, 0xAE, 0xEE, 0xEF, 0xFE, 0xA0, 0x00, 0x00, 0x0B, 0xF0, 0x00, 0x00, 0x00, 0x0B, 0xF0, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x0E, 0xFF, 0xFF, 0xC0, 0x0F, 0xE6, 0x66, 0x40, 0x0F, 0x90, 0x00, 0x00, 0x2F, 0xFB, 0x94, 0x00, 0x3E, 0xEE, 0xFF, 0x90, 0x00, 0x00, 0x1E, 0xF0, 0x10, 0x00, 0x0B, 0xF1, 0xDE, 0x96, 0xAF, 0xE0, 0x5E, 0xFF, 0xFD, 0x20,
+  0x00, 0x00, 0x11, 0x00, 0x00, 0x9E, 0xFF, 0xF3, 0x0A, 0xFD, 0x85, 0xA0, 0x1F, 0xA0, 0x00, 0x00, 0x6F, 0x59, 0xC9, 0x20, 0x9F, 0xFE, 0xDF, 0xF4, 0x7F, 0xE0, 0x02, 0xFC, 0x3F, 0x90, 0x00, 0xED, 0x0C, 0xF7, 0x4A, 0xF8, 0x00, 0xCF, 0xFF, 0xA0,
+  0x00, 0x00, 0x00, 0x00, 0xDF, 0xFF, 0xFF, 0xF7, 0xDF, 0x66, 0x6E, 0xF3, 0xBB, 0x00, 0x1F, 0xD0, 0x00, 0x00, 0x9F, 0x50, 0x00, 0x00, 0xFE, 0x00, 0x00, 0x07, 0xF6, 0x00, 0x00, 0x0E, 0xE0, 0x00, 0x00, 0x6F, 0x80, 0x00, 0x00, 0xDF, 0x00, 0x00,
+  0x00, 0x01, 0x20, 0x00, 0x05, 0xEF, 0xFF, 0x90, 0x0F, 0xE7, 0x5C, 0xF7, 0x3F, 0xA0, 0x02, 0xFA, 0x0E, 0xFC, 0xCE, 0xF4, 0x0B, 0xFF, 0xFF, 0xE2, 0x6F, 0xB1, 0x05, 0xFC, 0xAF, 0x30, 0x00, 0xEE, 0x4F, 0xE7, 0x5B, 0xFB, 0x06, 0xEF, 0xFF, 0xB1,
+  0x00, 0x02, 0x00, 0x00, 0x09, 0xFF, 0xFC, 0x10, 0x8F, 0xA4, 0x7F, 0xD0, 0xDE, 0x00, 0x09, 0xF4, 0xBF, 0x40, 0x0E, 0xF8, 0x3F, 0xFE, 0xFF, 0xFA, 0x01, 0x7A, 0x74, 0xF6, 0x00, 0x00, 0x0B, 0xF1, 0x0A, 0x56, 0xCF, 0x90, 0x3F, 0xFF, 0xE9, 0x00,
+  0x00, 0x00, 0x00, 0x9A, 0x00, 0x00, 0x00, 0x00, 0xDE, 0x00, 0x00, 0x00, 0x00, 0xDE, 0x00, 0x02, 0xDF, 0xFC, 0xDE, 0x00, 0x1F, 0xF9, 0x8E, 0xFE, 0x00, 0x7F, 0x50, 0x01, 0xFE, 0x00, 0xAF, 0x00, 0x00, 0xFF, 0x00, 0x7F, 0x40, 0x01, 0xFE, 0x00, 0x1F, 0xF8, 0x7E, 0xFE, 0x00, 0x03, 0xDF, 0xFD, 0xDE, 0x00,
+  0x0D, 0x90, 0x1F, 0xC0, 0x00, 0x00, 0x0E, 0xA0, 0x0F, 0xB0, 0x0F, 0xB0, 0x0F, 0xB0, 0x0F, 0xB0, 0x0F, 0xB0, 0x0F, 0xB0,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1B, 0xFF, 0xFC, 0x00, 0x8F, 0xA6, 0x9A, 0x00, 0xAF, 0x71, 0x00, 0x00, 0x2E, 0xFF, 0xE9, 0x00, 0x00, 0x15, 0xDF, 0x20, 0x9C, 0x65, 0xCF, 0x20, 0x8E, 0xFF, 0xF9, 0x00,
+  0x0B, 0x70, 0x00, 0x00, 0x0F, 0xB0, 0x00, 0x00, 0x0F, 0xB0, 0x00, 0x00, 0x0F, 0xB0, 0x09, 0xF9, 0x0F, 0xB0, 0xAF, 0xA0, 0x0F, 0xBC, 0xF9, 0x00, 0x0F, 0xFF, 0xF8, 0x00, 0x0F, 0xF6, 0xDF, 0x50, 0x0F, 0xC0, 0x1E, 0xF2, 0x0F, 0xB0, 0x03, 0xFE,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0E, 0xBD, 0xF0, 0x0F, 0xFE, 0x90, 0x0F, 0xF0, 0x00, 0x0F, 0xC0, 0x00, 0x0F, 0xB0, 0x00, 0x0F, 0xB0, 0x00, 0x0F, 0xB0, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFB, 0x00, 0x05, 0xF4, 0xBF, 0x10, 0x0D, 0xE0, 0x3F, 0x90, 0x3F, 0x80, 0x0D, 0xF0, 0xBF, 0x00, 0x05, 0xF8, 0xFA, 0x00, 0x00, 0xEF, 0xF1, 0x00, 0x00, 0x7F, 0xC0, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x5E, 0x40, 0x7F, 0x60,
+};
+AT("s_name") const char ABOUT[] = "%.*s + " SAID(VERSION);   /* in place of "Firmware %.*s", which got 17 letters of the date and now gets 11; the room is 32 */
+_Static_assert(11 + sizeof(ABOUT) - 4 <= 32, "About's line");
+/* In place of the call that draws ISLA's date, the second of two lines over the moving picture: the date, and ours below it */
+AT("s_line") void name_line(u32 *date) {
+  static const char said[] __attribute__((section(".text.s_name"))) = SAID(VERSION);
+  u32 all = 0; fw_0801AD56(date);
+  for (const char *s = said; *s; s++) { u32 i = 0; while (LETTERS[i] != *s) i++; all += WIDTHS[i]; }
+  fw_0801AD1E(160 - all / 2, 159 - all / 2 + all, 229, 238);
+  for (u32 y = 0; y < 10; y++) for (const char *s = said; *s; s++) {
+    u32 i = 0, at = 0; for (; LETTERS[i] != *s; i++) at += (WIDTHS[i] + 1) / 2 * 10;
+    for (u32 x = 0; x < WIDTHS[i]; x++) { u32 p = POINTS[at + (WIDTHS[i] + 1) / 2 * y + x / 2]; p = x & 1 ? p & 15 : p >> 4; fw_0802DDB8((p * 31 / 15) << 11 | (p / 4) << 6 | p / 4); }
+  }
+}
+
+/* A knob held for 0.8 s opens the Assign list. Over the name editor that deleted the page under it, and the next turn of E1 hung the unit; over "USB Drive" it ended the
+   drive. So there no knob counts as held. */
+#define NAMING (*(volatile u8 *)0x20014221)
+#define DRIVE_PAGE (*(volatile u8 *)0x200107BD)
+#define HELD ((volatile u32 *)0x200145B8)                 /* a byte a knob */
 AT("b_main") void main_hook(void) {
-  init(); ui_keys(); OLD_MAIN(); untear();
+  init(); same_place(); ui_keys(); if (NAMING || DRIVE_PAGE) HELD[0] = HELD[1] = 0; OLD_MAIN(); silence(); untear();
   if (!ST->begun) { ST->begun = 1; begin_here(); }
   card(); bank_line(); ui_pass();
   if (MOUNTED && SETTINGS_CHANGED && !may_save()) SETTINGS_CHANGED = 0;     /* else "USB Drive" would write them */

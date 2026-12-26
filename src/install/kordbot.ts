@@ -40,14 +40,14 @@ export async function backup(chip: Chip, tell: Tell = () => undefined): Promise<
  *  that broke off earlier; the two can't always be told apart, so the page names both. */
 export type Found = "maker" | "ours" | "near" | "other";
 /** Places in the maker's code that versions of ours before this one changed and this one doesn't: 0.6 to 0.8. */
-const EARLIER = [0x74a4c];
-/** What a unit holds. `edits`: where our bytes go in the maker's code. They differ a little from version to version, so a few bytes round each don't count. */
-export function whatIs(flash: Uint8Array, maker: Uint8Array, ours: Uint8Array, edits: readonly number[]): Found {
+const EARLIER = [[0x74a4c, 4]] as const;
+/** What a unit holds. `edits`: where our bytes go in the maker's code, and how many. They differ a little from version to version, so a few bytes round each don't count. */
+export function whatIs(flash: Uint8Array, maker: Uint8Array, ours: Uint8Array, edits: readonly (readonly [at: number, length: number])[]): Found {
   const holds = (image: Uint8Array) => same(flash.subarray(0, image.length), image);
   if (holds(maker)) return flash.subarray(maker.length).every((v) => v === 0xff) ? "maker" : "near";
   if (holds(ours)) return "ours";
   const ground = maker.slice();
-  for (const at of [...edits, ...EARLIER]) for (let k = Math.max(0, at - 4); k < Math.min(at + 8, maker.length); k++) ground[k] = flash[k]!;
+  for (const [at, length] of [...edits, ...EARLIER]) for (let k = Math.max(0, at - 4); k < Math.min(at + Math.max(length + 4, 8), maker.length); k++) ground[k] = flash[k]!;
   return holds(ground) ? "near" : "other";
 }
 
