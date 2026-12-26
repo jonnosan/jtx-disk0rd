@@ -63,7 +63,7 @@ real one, ours; all of it was run in an emulator.
 | B15 | In 39 of the 49 Diatonic scales the keys play the chord kinds of C major, or others with notes that aren't in the scale | 38 of them have their own, from the KordBot's own chords; in 11 of these one chord keeps one note outside, as none fits. Past the end of a five or six note scale the keys go on an octave higher. Blues, which ISLA gave chords of its own, stays | yes: three of the 38 scales, every key |
 | B16 | Mute and Solo let long notes, drums and pad chords sound to their end | they stop at once | yes: Mute |
 | B17 | Notes played during the count-in are all recorded on step 1 | not recorded, but for the last half step, which counts as an early step 1 | yes |
-| B18 | Automation: a knob turned, or the touch strip touched, for a moment in Write leaves the rest of the lane at 0 | the value is held; for the strip, with Return on Last | yes: a knob |
+| B18 | Automation: a knob turned, or the touch strip touched, for a moment in Write leaves the rest of the lane at 0 | the value is held; for the strip, with Return on Last | yes: a knob, and the strip |
 | B19 | With Quantize or Swing, a note played a little early sounds twice while you record | once | not yet |
 | B20 | X with a step leaves its ratchet and velocity there for the next note | cleared too | not yet |
 | B21 | In a pattern whose 512 notes are used up, new steps light but are silent | they don't light | not yet |
@@ -82,13 +82,13 @@ real one, ours; all of it was run in an emulator.
 | B34 | Start, Stop and Continue of an outside clock aren't passed on, so the next machine gets a clock and never starts. MIDI Thru leaves out the clock | passed on wherever the clock goes, and with MIDI Thru. From DIN In to DIN Out only with MIDI Thru on | yes: Start and Stop, from USB to DIN Out |
 | B35 | A note-off to USB is lost now and then, when an interrupt sends at the same moment | sent | no: too rare to show |
 | B36 | MIDI files: many play 1 BPM slow; transposing one resets volume and pan; one that can't be played says nothing | the file's tempo; left alone; "Can't play" | not yet |
-| B37 | Bluetooth In works only with DIN In on; Ext. MIDI Control shows old channels after Split; Brightness goes down to a black screen; the touch strip never reaches full bend; System Reset is three bytes on DIN | each put right; Brightness ends at 3% | not yet |
+| B37 | Bluetooth In works only with DIN In on; Ext. MIDI Control shows old channels after Split; Brightness goes down to a black screen; the touch strip never reaches full bend; System Reset is three bytes on DIN | each put right; Brightness ends at 3% | the strip, yes; the rest not yet |
 | B38 | If the KordBot sends MIDI over USB while it is a USB drive, or while nothing is connected, it sends none over USB afterwards until it is switched off and on | it goes on when the connection is back | yes |
 | B39 | The metronome's settings, and whether it is on, are not saved | saved | yes, over a restart |
 | B40 | At a Step Size other than 1/16 the metronome, the count-in and the beat lights run at the wrong speed | with the tempo | not yet |
 | B41 | While a long pattern plays, the page you choose is changed back at once | it stays until playing comes to the next page | not yet |
 | B42 | Changing F1 Play Channel in the sequencer moves the selected track's keys and pads to that channel | only the play pages change | not yet |
-| B43 | The pitch stays bent when you stop in the middle of a bend | it goes back to the middle | not yet |
+| B43 | The pitch stays bent when you stop in the middle of a bend | it goes back to the middle | yes |
 | B44 | With MIDI Thru on, a note from an outside keyboard is begun twice on the next machine | once | yes |
 | B45 | Stop from outside doesn't stop a latched arpeggio if the master's clock goes on | it is silent until Start, Continue or a new chord | yes |
 | B46 | While the KordBot is busy, notes from an outside keyboard with aftertouch can be lost, or hang | aftertouch, bend and controllers give way first | not yet |
