@@ -143,7 +143,8 @@ typedef struct { struct { volatile u32 at, tick; } l[16]; u32 n; } H;
 #define HAND ((H *)0x1000FF00)
 _Static_assert(sizeof(V) <= 0x700 && sizeof(H) <= 0xE0 && sizeof(T) <= 0x10, "the notes by hand, the clock's words, then the boot loader's mark, are behind it");
 #define MAGIC 0x4B424D32
-#define VERSION 13                                        /* disk0rd v0.13: what the unit says on its screen and to a computer */
+#define VERSION 0x10                                      /* 1.0: the high half counts whole versions */
+#define NAME "disk0rd v1.0"                               /* and so the unit says it on its screen */
 #define GATE 0x47415445
 #define BL4 0x2D                                          /* the SR-18's boot loader: F0 00 00 0E 2D 03 */
 #define BL5 0x03
@@ -283,6 +284,8 @@ AT("c_tick") void tick_isr(void) {
 #define CLOCK_OUT (*(volatile u8 *)0x20012062)            /* a bit a port: 1 USB, 2 DIN, 4 Bluetooth */
 #define THRU (*(volatile u8 *)0x20012060)
 #define MIDI_SEND fw_0807A428
+#define ARP_CUT (*(volatile u8 *)0x20014F29)              /* an arpeggio played when Stop came from outside */
+#define ARP_START (*(volatile u8 *)0x20018E54)            /* the next clock starts it anew */
 AT("c_pass") int clock_in(u32 port, u32 a, u32 b, u32 n) {
   int master = IS_MASTER(port);
   u32 m = 0xF8 + n, outs = CLOCK_OUT, to = 0;
@@ -290,6 +293,7 @@ AT("c_pass") int clock_in(u32 port, u32 a, u32 b, u32 n) {
     if (n) to = port ? outs : outs & ~1;
     if (port == 1) { if (!THRU) to &= ~2; else if (!n) to = outs & 2; }
   }
+  if (master && n == 3 && ARP_CUT) ARP_START = 1;         /* Continue: the arpeggio that Stop cut off goes on, at the next clock */
   if (THRU) to |= ~(outs | 1 << port);
   for (u32 i = 0; i < 3; i++, to >>= 1) if (to & 1) MIDI_SEND(i, (const u8 *)&m, 0);
   return master;
@@ -347,7 +351,7 @@ AT("c_project") u32 project_tempo(u32 at, u32 length) { u32 r = project_names(at
 #define TICKS (*(volatile u32 *)0x20012598)               /* 96 a beat, always counting */
 /* stock functions; build.py makes the calls */
 u32 fw_0801E1BC(void);                                    /* the step that plays */
-void fw_0801F040(void); void fw_0801EE00(void); void fw_08020D1C(void);
+void fw_0801F040(void); void fw_0801EE00(void); void fw_08020D1C(void); void fw_0801F15C(u32); void fw_0801EFC0(u32, u32, u32, u32);
 
 /* May a note be recorded now? The stock code asked only whether the sequencer plays, so all that was played in the count-in went to step 1. The count-in's last half
    step counts: that is the first beat, played early. */
@@ -365,8 +369,10 @@ AT("h_seq") void write_lane(volatile u8 *lane, u32 value) {
   do *p++ = value; while (SEQ[0xCC] && p < v + 128 && *p == was);
 }
 
-/* A new or another session begins with the drum mixer as at the start: nothing muted, no solo, all levels full. The stock code kept those of the last one. */
-AT("h_seq") void fresh(void) { fw_0807AD7A((void *)0x20010AB4, 0, 144); fw_0807AD7A((void *)0x20010B44, 127, 72); fw_0801F040(); }
+/* A new or another session begins with the drum mixer as at the start: nothing muted, no solo, all levels full. The stock code kept those of the last one.
+   And without a name: a file that can't be read to its end left half of itself under the name of the song before, and "Save Sequence (name)" wrote that over the good file.
+   The stock code sets the name when all of it is read. */
+AT("h_seq") void fresh(void) { fw_0807AD7A((void *)0x20010AB4, 0, 144); fw_0807AD7A((void *)0x20010B44, 127, 72); *(volatile u8 *)0x20013B4D = 0; fw_0801F040(); }
 
 /* A song's start sends Program Change, Bank and Volume, as a pattern's does. */
 AT("h_seq") void song_start(void) { fw_0801EE00(); fw_08020D1C(); }
@@ -393,6 +399,35 @@ AT("h_seq") void type_channel(u32 track, u32 type, u32 was) {
   if (type != was) { if (type == 1) now = 9; else if (was == 1 && now == 9) now = track; }
   *c = now; *(volatile u32 *)0x20014258 = now + 1;
 }
+
+/* The touch strip writes automation too. With Return on Last the value stays, so the lane holds it, as with a knob; else the rest of a new lane is where the strip goes back to: Left is 0,
+   Center (and Bipolar, +0x55) the middle, and so is pitch bend, as before. The stock code had 0 for all but pitch bend. */
+AT("h_seq") void strip_lane(volatile u8 *lane, u32 value, u32 bend) {
+  volatile u8 *v = lane + 0x415; u32 back = LIVE[0x55] ? 1 : LIVE[0x4F];
+  if (!bend && back == 2) write_lane(lane, value);
+  else { if (!v[128]) fw_0807AD7A(v, bend || back == 1 ? 64 : 0, 128); v[fw_0801E1BC()] = value; }
+  v[128] = 1;
+}
+
+/* Metronome, count-in and the lights that blink with the beat took 96 ticks for a beat, but a step is always 24 ticks: right only for a Step Size of 1/16. Called in the timer's interrupt too. */
+AT("h_seq") static __attribute__((noinline)) u32 beat(void) { u32 step = PATTERN < 32 ? PATTERNS[PATTERN * 0x3016 + 3] : 0; return 96 * 24 / (step ? step : 24); }
+AT("h_seq") __attribute__((noinline)) u32 beat_at(u32 at) { u32 b = beat(); return at % b ? 0 : at % (4 * b) ? 1 : 2; }          /* 1: a beat, 2: the first of a bar */
+AT("h_seq") void metronome(void) { u32 b = beat_at(*(volatile u16 *)(SEQ + 0xD6)); if (b) fw_0801F15C(b - 1); }
+AT("h_seq") void count_in(void) { *(volatile u16 *)(SEQ + 0xDC) = SEQ[0xE5] * 4 * beat(); }
+AT("h_seq") __attribute__((used)) static u32 blink_at(void) { return *(volatile u16 *)(SEQ + 0xD6) * 96u / beat(); }
+/* in place of "ldrh r3, [.., #0xD6]", the position: as if a step were a sixteenth */
+AT("h_seq") __attribute__((naked)) void blink(void) { __asm__("push {r0, r1, r2, lr}\n bl blink_at\n mov r3, r0\n pop {r0, r1, r2, pc}\n"); }
+
+/* Stop left the pitch bent where a lane had it. The end of the stock code's "all notes off" comes here: a track whose lane has sent a bend since the start, and not the middle last, gets the
+   middle. SENT: the last value each lane sent, 0xFF: none */
+#define SENT ((volatile u8 *)0x2000FBA3)
+AT("h_seq") __attribute__((used)) static void unbend(void) {
+  if (PATTERN < 32) for (u32 i = 0; i < 24; i++) {
+    u32 t = i / 4;
+    if (SENT[i] < 128 && SENT[i] != 64 && PATTERNS[PATTERN * 0x3016 + t * 0x658 + i % 4 * 0x96 + 0x49B] & 2) { SENT[i] = 64; fw_0801EFC0(t, 0xE0 | (SEQ[4 + t * 33] & 15), 0, 64); }
+  }
+}
+AT("h_seq") __attribute__((naked)) void stopped(void) { __asm__("add sp, #8\n pop.w {r4, lr}\n b.w unbend\n"); }
 
 static u32 off(void) { u32 p; __asm__ volatile("mrs %0, primask\n cpsid i" : "=r"(p) :: "memory"); return p; }
 static void on(u32 p) { __asm__ volatile("msr primask, %0" :: "r"(p) : "memory"); }
@@ -489,7 +524,7 @@ static void end(O *o) { out(o, 0xF7); flush(o, 4 + o->k); if (o->bad) ST->torn =
 #define PLAYING (RUNNING || (fw_0801F714() & 1))     /* the sequencer; the
    arpeggiator; the stock code's own question: chords held, or a key or note in the last 1.5 s */
 #define REMOUNT fw_0800B660
-/* Never on an empty slot: the driver would keep that error, and the stock code's try with the next card would fail (up to version 11). Both looks at the switch: a card
+/* Never on an empty slot: the driver would keep that error, and the stock code's try with the next card would fail. Both looks at the switch: a card
    that went in just now gets the stock code's 0.3 s first. build.py gives the stock driver's one wait without an end, for a card that sends no data, a limit. */
 static __attribute__((noinline)) void remount(void) {
   if (!CARD_IN || !SLOT) { MOUNTED = 0; return; }
@@ -699,7 +734,7 @@ AT("g_flush") void flushed(void *display, const int *area, const u8 *pixels) {
 }
 
 /* up to 16 pixels of a line, as the stock screenshot reads them. Interrupts are off meanwhile, so the pieces are short: the sequencer's timer ticks every 0.1 ms, and a tick that is lost makes the MIDI clock slow. 16 pixels take about 35 us;
-   with the 96 of versions 5 to 9 the clock ran 2 to 4% slow while a page showed the screen (measured: unit_ticks.py) */
+   with 96 the clock ran 2 to 4% slow while a page showed the screen (measured: unit_ticks.py) */
 static void part(u32 x, u32 y, u32 w, u16 *to) {
   u32 p = off(), old = LCD_TIMING;
   LCD_TIMING = (old & 0xFFF00000) | 0x2500F;
@@ -785,21 +820,25 @@ static void state(void) {
 #define SHOW fw_08016A7C                  /* builds the page again */
 #define SESSION "0:/state/session.kbs"
 #define RESCUE "0:/state/session.kbs.tmp"                 /* the stock code's own: the only good one if the power failed while it saved */
+/* there(), but a card that doesn't answer (it kept us waiting: a quick error is a damaged folder on a good card) counts as not there until it is taken out and put in again: each
+   question more would hold the main loop up for seconds. Nothing is written to it */
+static u32 answers(const char *p) { u32 t = MS, is = there(p); if (is == 2 && MS - t > 500) { MOUNTED = 0; ST->tries = 3; } return is; }
 /* It started without a card and one is there now: the session on it is the owner's. When the stock code is about to save over it, it gets another name. */
 static u32 keep_one(const char *from) {                   /* 1: it is safe, or there is none */
   char to[] = "0:/state/kept01.kbs";
-  u32 is = there(from);
+  u32 is = answers(from);
   if (is != 1) return !is;
   for (u32 n = 1; n < 100; n++) {
     to[13] = '0' + n / 10; to[14] = '0' + n % 10;
-    if ((is = there(to)) == 1) continue;
+    if ((is = answers(to)) == 1) continue;
     return !is && !(RENAME(from + 2, to + 2) & 255) && !there(from);
   }
   return 0;
 }
 static void keep_session(void) {
   ST->ours = 0;
-  if (!keep_one(SESSION) || !keep_one(RESCUE)) AUTOSAVE = 0;      /* then nothing is saved until the next start */
+  if (keep_one(SESSION) && keep_one(RESCUE)) return;
+  if (MOUNTED) AUTOSAVE = 0; else ST->ours = 1;           /* nothing is saved until the next start, or until the card was put in again: then it is asked anew */
 }
 #define LENT (*(volatile u32 *)0x20010D4C != 0)           /* to a computer, as a USB drive */
 /* ---- "USB Drive": the card lent to a computer. The stock code answers the computer from the USB interrupt, where its own clock stands still, so its limits never
@@ -849,13 +888,13 @@ AT("d_scsi") int drive_scsi(void *usb, u32 lun, void *command) {
 /* Started without the card, the unit runs on its defaults. They aren't written over the owner's file; on a card that has none they are kept like any others. */
 static int may_save(void) {
   if (SAVE_SETTINGS || !MOUNTED) return 1;
-  if (SETTINGS_UNREAD && there("0:/settings/settings.dat")) return 0;
+  if (SETTINGS_UNREAD && answers("0:/settings/settings.dat")) return 0;
   return SAVE_SETTINGS = 1;
 }
 AT("d_open") void drive_open(void) {                      /* the menu's "USB Drive". A card without a file system may be lent, to be formatted there */
   if (!MOUNTED) {                                         /* the stock code saves the session and the settings first: as in main_hook(), not a start without a card over the owner's */
     remount();
-    if (MOUNTED) { if (SETTINGS_CHANGED && !may_save()) SETTINGS_CHANGED = 0; if (ST->ours && CHANGED) keep_session(); }
+    if (MOUNTED) { if (SETTINGS_CHANGED && !may_save()) SETTINGS_CHANGED = 0; if (ST->ours && MOUNTED && CHANGED) keep_session(); }
   }
   if (SLOT && (MOUNTED || *(volatile u8 *)0x200000F0 == 13)) fw_080290C8();
   else fw_08029730();                    /* "SD Card Info": it says "SD card not mounted" */
@@ -863,7 +902,8 @@ AT("d_open") void drive_open(void) {                      /* the menu's "USB Dri
 AT("c_settings") void save_settings(void) { if (may_save()) fw_0801E914(); }      /* in place of the stock function where it is called at once: a knob was assigned */
 static void card(void) {
   if (LENT) { if (TK->out >= 30) DRIVE_CLOSE = 1; ST->was = 0; return; }
-  if (!CARD_IN) { ST->tries = 0; ST->tried = MS; ST->was = TK->out = 0; return; }
+  if (!CARD_IN) { if (!AUTOSAVE) AUTOSAVE = ST->ours = 1;   /* the next card is asked anew */
+    ST->tries = 0; ST->tried = MS; ST->was = TK->out = 0; return; }
   if (!ST->was) { ST->was = 1; TK->out = 0; }             /* it went in just now, and the stock code has tried it */
   if (TK->out >= 30 && SLOT) {                            /* out and in again while the main loop was held up: the stock code hasn't seen it, and the card has forgotten who it is */
     TK->out = 0;                                          /* or only the switch jumped: a card that still answers as the one chosen (4: ready, and up) is left alone */
@@ -885,7 +925,7 @@ static void begin_here(void) {
       u32 set[45];
       if (READ_SETTINGS(set)) {
         USE_SETTINGS(set); SETTINGS_CHANGED = SETTINGS_OLD; SAVE_SETTINGS = 1;
-        if (LOAD_FILE(&SESSION[2]) || LOAD_FILE(&RESCUE[2])) { CHANGED = 0; SHOW(0); return; }
+        if (LOAD_FILE(&SESSION[2]) || LOAD_FILE(&RESCUE[2])) { CHANGED = ST->ours = 0; SHOW(0); return; }
       }
     }
   }
@@ -1469,10 +1509,14 @@ AT("p_files") __attribute__((naked)) void edit_diatonic(void) {
           "add r3, sp, #8\n strb r7, [r3, #4]\n strb r0, [r3, #5]\n movs r2, #0x2C\n mls r0, r2, r5, r3\n movs r2, #1\n mov lr, r6\n"
           "1: cmp r2, #4\n bx lr\n");
 }
-/* The editor writes a new pad, and the inversion was left out. r2: the pad; sp + 0x10: the new one. The place of the inversion depends on the pad's kind; pads of plain notes have none */
+/* The editor writes a new pad, and the inversion was left out. r2: the pad; sp + 0x2C, before the push: its place in the new one. Where it is depends on the pad's kind; pads of plain notes have
+   none. "tri" (16) is a chord of two notes: the stock code plays it without its inversion, but not what the editor makes of it, so there it goes */
 AT("p_files") __attribute__((naked)) void edit_inversion(void) {
-  __asm__("ldrb r6, [r2, #2]\n cmp r6, #5\n beq 1f\n cmp r6, #2\n bhi 2f\n ite eq\n ldrbeq r6, [r2, #8]\n ldrbne r6, [r2, #6]\n b 3f\n 1: ldrb r6, [r2, #0x1E]\n b 3f\n 2: movs r6, #0\n"
-          "3: strb.w r6, [sp, #0x2C]\n ldrb.w r2, [r2, #0x20]\n bx lr\n");
+  __asm__("push {r0, r1, r3, lr}\n ldrb r0, [r2, #2]\n movs r6, #0\n cmp r0, #5\n bne 1f\n ldrb r6, [r2, #0x1E]\n b 4f\n"
+          "1: cmp r0, #2\n bhi 4f\n beq 2f\n ldrb r6, [r2, #6]\n ldrb r0, [r2, #5]\n b 3f\n"
+          "2: ldrb r6, [r2, #8]\n ldrb r0, [r2, #7]\n ldrb r1, [r2, #5]\n cmp r1, #7\n it eq\n moveq r1, #0\n bl fw_08025E04\n"     /* Diatonic: which chord is it? */
+          "3: cmp r0, #16\n it eq\n moveq r6, #0\n"
+          "4: strb.w r6, [sp, #0x3C]\n ldrb.w r2, [r2, #0x20]\n pop {r0, r1, r3, pc}\n");
 }
 /* A few words (r0) over the page, for 1.2 seconds: the page the stock code shows for a knob that is turned (0x20014830; its bar is 8 before), handed to what takes a chord's
    name away again (0x20014F70, and its time), as the time of the first is a setting that may be 0 */
@@ -1549,8 +1593,6 @@ AT("d_chords") __attribute__((naked)) void chord_root(void) {
    The letters: Montserrat Medium (SIL Open Font License 1.1, Copyright 2024 The Montserrat.Git Project Authors), 10 rows of 4 bit points each, the first point of a byte in its high half */
 void fw_0801AD56(u32 *);
 void fw_0801AD1E(u32, u32, u32, u32);
-#define SAID_(n) "disk0rd v0." #n
-#define SAID(n) SAID_(n)
 AT("s_name") const char LETTERS[] = "0123456789disk rv.";
 AT("s_name") const u8 WIDTHS[] = {9, 5, 7, 7, 9, 7, 8, 8, 8, 8, 9, 4, 7, 8, 3, 5, 7, 3};
 AT("s_name") const u8 POINTS[] = {
@@ -1573,11 +1615,11 @@ AT("s_name") const u8 POINTS[] = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFB, 0x00, 0x05, 0xF4, 0xBF, 0x10, 0x0D, 0xE0, 0x3F, 0x90, 0x3F, 0x80, 0x0D, 0xF0, 0xBF, 0x00, 0x05, 0xF8, 0xFA, 0x00, 0x00, 0xEF, 0xF1, 0x00, 0x00, 0x7F, 0xC0, 0x00,
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x5E, 0x40, 0x7F, 0x60,
 };
-AT("s_name") const char ABOUT[] = "%.*s + " SAID(VERSION);   /* in place of "Firmware %.*s", which got 17 letters of the date and now gets 11; the room is 32 */
+AT("s_name") const char ABOUT[] = "%.*s + " NAME;   /* in place of "Firmware %.*s", which got 17 letters of the date and now gets 11; the room is 32 */
 _Static_assert(11 + sizeof(ABOUT) - 4 <= 32, "About's line");
 /* In place of the call that draws ISLA's date, the second of two lines over the moving picture: the date, and ours below it */
 AT("s_line") void name_line(u32 *date) {
-  static const char said[] __attribute__((section(".text.s_name"))) = SAID(VERSION);
+  static const char said[] __attribute__((section(".text.s_name"))) = NAME;
   u32 all = 0; fw_0801AD56(date);
   for (const char *s = said; *s; s++) { u32 i = 0; while (LETTERS[i] != *s) i++; all += WIDTHS[i]; }
   fw_0801AD1E(160 - all / 2, 159 - all / 2 + all, 229, 238);
@@ -1586,6 +1628,74 @@ AT("s_line") void name_line(u32 *date) {
     for (u32 x = 0; x < WIDTHS[i]; x++) { u32 p = POINTS[at + (WIDTHS[i] + 1) / 2 * y + x / 2]; p = x & 1 ? p & 15 : p >> 4; fw_0802DDB8((p * 31 / 15) << 11 | (p / 4) << 6 | p / 4); }
   }
 }
+
+/* MIDI to USB. The timer's interrupt marks a packet as on its way (0x2001874C) before it looks whether there is a computer that takes MIDI, and only its arrival takes the mark
+   away. So one message while the unit was a USB drive, and it sent none any more, until switched off. In place of the start of the MIDI connection: the mark goes, and what
+   was waiting for the last connection */
+int fw_0802C840(void *);
+AT("u_start") int usb_start(void *usb) { *(volatile u32 *)0x200182CC = *(volatile u32 *)0x200182C8; *(volatile u8 *)0x2001874C = 0; ST->torn = 0; return fw_0802C840(usb); }
+
+/* ---- settings, MIDI and the card: the last round ---- */
+/* The metronome's settings and its switch were never saved. They go to the end of settings.dat, in a record of their own: 8 bytes, before the 0 that ends the file. The stock
+   reader goes over a tag it doesn't know; the file has 354 bytes, its buffers 384. A project's copy of the settings doesn't have it. */
+#define METRONOME ((volatile u8 *)0x200107A8)             /* on, channel, first beat, the others, velocity, bars before recording */
+#define OUR_TAG 0xD0                                      /* the stock code's go up to 0x5C */
+u32 fw_08077F78(const void *, u8 *);
+u32 fw_08027638(const u8 *, u32, void *);
+AT("s_out") u32 settings_out(const void *set, u8 *file) {
+  u32 n = fw_08077F78(set, file);
+  if (n - 9 > 0x180 - 8 - 9) return n;                    /* 0: it failed; or no room */
+  u8 *p = file + n - 1; n += 8;
+  *p++ = OUR_TAG; *p++ = 6;
+  for (u32 i = 0; i < 6; i++) *p++ = METRONOME[i];
+  *p = 0; *(u16 *)(file + 6) = n - 8; return n;
+}
+AT("s_in") u32 settings_in(const u8 *file, u32 n, void *set) {
+  const u8 *p = file + n - 9;
+  if (n > 16 && p[0] == OUR_TAG && p[1] == 6 && p[2] < 2 && p[3] < 16 && p[4] < 128 && p[5] < 128 && (u8)(p[6] - 1) < 127 && p[7] < 3) for (u32 i = 0; i < 6; i++) METRONOME[i] = p[2 + i];
+  return fw_08027638(file, n, set);
+}
+/* Metronome On and Off, in place of "strb.w r2, [r3, #0xe0]", the switch: a setting has changed. r1 is 0 for Off: the code there goes on by that */
+AT("s_metro") __attribute__((naked)) void metronome_kept(void) { __asm__("strb.w r2, [r3, #0xE0]\n mov r12, lr\n bl fw_080274D8\n cmp r1, #0\n bx r12\n"); }
+/* A clock after Stop started the arpeggio anew, 20 ms after Stop had ended it, when the master's clock never rests. Now one that Stop cut off waits for Start, Continue or a new
+   chord; with none cut off all is as before, for masters that send a clock and nothing else. In place of "strbeq.w r3, [sl]", r3 being 1 then; the flags must stay */
+AT("c_wait") __attribute__((naked)) void clock_after_stop(void) {
+  __asm__("bne 1f\n ldr r0, 8f\n ldrb r1, [r0]\n cbnz r1, 2f\n strb.w r3, [r10]\n 1: bx lr\n 2: ldr r0, 9f\n strb r3, [r0]\n bx lr\n .p2align 2\n 8: .word 0x20014F29\n 9: .word 0x20017AF6\n");
+}
+/* With MIDI Thru on and the keyboard on the channel that is played, a note went out twice: once passed on, once played. What Thru has just sent, the same note to every port but
+   the one it came from, isn't sent again. Only the note's beginning: an end too many harms nobody, one too few does. Where it came from stands in the list of what came in; its
+   place is safe there until the next is read */
+#define CAME_IN ((volatile u8 *)0x20014850)               /* 64 times status, note, velocity, length, port; read up to: */
+#define CAME_READ (*(volatile u8 *)0x2000FFA1)
+AT("n_thru") void outside_on(u8 *m) {
+  volatile u8 *e = CAME_IN + 5 * ((CAME_READ - 1) & 63);
+  if (!THRU || e[0] != m[0]) { held_on(m); return; }
+  UI->held[m[1]] = m[0] - 0x8F;
+  if (LIVE[0x43] >> e[4] & 1) MIDI_SEND(e[4], m, 0);
+}
+/* That list, for the sequencer, is emptied by the main loop, and while a page is drawn or a card written what came when it was full was lost, the end of a note too. With fewer
+   than 16 places left controllers, bend and aftertouch are dropped, with fewer than 8 all but what ends notes. In the interrupt; r0: the message, r2: read up to, r3: the next
+   place, one too far still. Answer: equal, to drop it */
+AT("c_room") __attribute__((naked)) void room(void) {
+  __asm__("and r3, r3, #63\n subs r4, r2, r3\n ands r4, r4, #63\n beq 9f\n cmp r4, #15\n bhi 9f\n"
+          "ldrb r5, [r0]\n ldrb r6, [r0, #2]\n lsrs r5, r5, #4\n cmp r5, #8\n beq 7f\n cmp r5, #9\n bne 2f\n cbz r6, 7f\n"
+          "1: cmp r4, #7\n bhi 9f\n 0: cmp r0, r0\n 9: bx lr\n"                          /* a note: while there are 8 */
+          "2: cmp r5, #12\n beq 1b\n cmp r5, #15\n beq 1b\n cmp r5, #11\n bne 0b\n"      /* a program, or none of these; not a controller: dropped */
+          "ldrb r5, [r0, #1]\n cmp r5, #119\n bhi 9b\n cmp r5, #64\n bne 0b\n cmp r6, #63\n bhi 0b\n"      /* all notes off; the pedal comes up */
+          "7: movs r4, #1\n bx lr\n");
+}
+/* The result of closing a file that was saved was thrown away: when just that failed, the good file was deleted for one without a length. r4: did all go well so far. The stock
+   file system keeps such a file locked until the card is mounted again, which card() does */
+AT("p_close") __attribute__((naked)) void saved_well(void) {
+  __asm__("push {r3, lr}\n bl fw_0807A350\n cbz r0, 1f\n movs r4, #0\n ldr r3, 2f\n strb r4, [r3]\n 1: pop {r3, pc}\n .p2align 2\n 2: .word 0x2000EEA1\n");
+}
+/* A sequence or a project that can't be read to its end: it is said, and no name is left to save the half of it under (fresh() sees to the sequence's; r5: 0 when it failed) */
+AT("p_load") u32 load_sequence(const char *p) { u32 r = LOAD_FILE(p); if (!r) say("Load failed"); return r; }
+AT("p_load") __attribute__((naked)) void project_loaded(void) {
+  __asm__("push {r3, lr}\n bl fw_08010990\n cbnz r5, 1f\n ldr r3, 2f\n strb r5, [r3]\n adr r0, 3f\n bl say\n 1: pop {r3, pc}\n .p2align 2\n 2: .word 0x20013649\n 3: .asciz \"Load failed\"\n .p2align 2\n");
+}
+/* At the start: neither the last session nor the one before could be read. What is there gets another name before the first saving, as after a start without a card */
+AT("p_load") u32 session_spoilt(const char *p) { u32 r = LOAD_FILE(p); if (!r) { init(); ST->ours = 1; } return r; }
 
 /* A knob held for 0.8 s opens the Assign list. Over the name editor that deleted the page under it, and the next turn of E1 hung the unit; over "USB Drive" it ended the
    drive. So there no knob counts as held. */

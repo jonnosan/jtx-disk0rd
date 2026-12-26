@@ -32,7 +32,7 @@ describe("messages, against the firmware", () => {
   });
   it("the firmware's README is about this version: its checksum, and how it differs from the maker's", () => {
     const text = readFileSync("firmware/README.md", "utf8");
-    expect(text).toContain(patch.result.sha256); expect(text).toContain(`## disk0rd v0.${patch.version} against ISLA's build`);
+    expect(text).toContain(patch.result.sha256); expect(text).toContain(`## disk0rd v${patch.version >> 4}.${patch.version & 15} against ISLA's build`);
   });
   it("draws the whole screen", async () => {
     const all = new Uint16Array(WIDTH * HEIGHT).fill(0xffff);
@@ -89,7 +89,7 @@ describe("knob banks, against the files that were loaded on a unit", () => {
 describe("the patch", () => {
   it("is ours: a few bytes in the maker's file, the rest behind it", () => {
     const inside = patch.edits.filter(([at]) => (at as number) < patch.maker.size);
-    expect(inside.reduce((n, [, h]) => n + (h as string).length / 2, 0)).toBeLessThanOrEqual(900);
+    expect(inside.reduce((n, [, h]) => n + (h as string).length / 2, 0)).toBeLessThanOrEqual(1200);
     expect(patch.edits.length - inside.length).toBe(1);
   });
   it("refuses another file", async () => {

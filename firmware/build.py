@@ -103,7 +103,7 @@ for at, was in DRIVE_FAILED: assert img[at - B:at - B + 2] == bytes.fromhex(was)
 DATA_TIMES = (0x08030BF4, 0x08030D8C)
 for at in DATA_TIMES: assert img[at - B:at - B + 4] == bytes.fromhex("4ff0ff32"); img[at - B:at - B + 4] = bytes.fromhex("4ff44002")
 # Held notes: a key's or an outside note's going out and coming in, the key itself before the stock code looks at it, the pedal, and the two places that stop a chord
-NOTE_CALLS = ((0x08021EF8, 0x0801C3C8, "own_on"), (0x080222F8, 0x0801C3C8, "held_on"), (0x080223F4, 0x0801C3C8, "held_on"), (0x0801DDCC, 0x0801C3C8, "held_on"), (0x0801DF5A, 0x0801C3C8, "held_off"),
+NOTE_CALLS = ((0x08021EF8, 0x0801C3C8, "own_on"), (0x080222F8, 0x0801C3C8, "held_on"), (0x080223F4, 0x0801C3C8, "held_on"), (0x0801DDCC, 0x0801C3C8, "outside_on"), (0x0801DF5A, 0x0801C3C8, "held_off"),
               (0x0802355A, 0x0801C3C8, "pedal"), (0x0802316E, 0x0801C964, "chord_stop"), (0x0801DBB2, 0x0801C964, "pads_empty"))
 for at, was, now in NOTE_CALLS: assert img[at - B:at - B + 4] == bl(at, was), hex(at); img[at - B:at - B + 4] = bl(at, entry[now] & ~1)
 NOTE_BYTES = ((0x08021E34, "94f800b0", bl(0x08021E34, entry["key_event"] & ~1).hex()),               # ldrb.w fp, [r4]
@@ -115,6 +115,7 @@ NOTE_BYTES = ((0x08021E34, "94f800b0", bl(0x08021E34, entry["key_event"] & ~1).h
     (0x0802F59E, "#f96bd1e0c503aca538", "94f82d3000bf63f07f038df828309df825308df82930002503230aa88df82a50adf82b3000bf"))
 for at, was, now in NOTE_BYTES: was, now = held(at, was), bytes.fromhex(now); assert img[at - B:at - B + len(was)] == was and len(was) == len(now), hex(at); img[at - B:at - B + len(was)] = now
 # The sequencer. Each line: where, the maker's bytes, ours; a name is a call of our function
+def jump_to(at, to): j = bytearray(bl(at, to)); j[3] = j[3] & 0x2F | 0x90; return bytes(j)
 def call(at, n): return bl(at, entry[n] & ~1)
 SEQUENCER = (
     (0x080204AC, "94f8cc80b8f1000f", lambda at: call(at, "recording") + bytes.fromhex("80460028")),       # recorded only when recording() says so: keys on a polyphonic track,
@@ -135,6 +136,20 @@ SEQUENCER = (
     (0x0800FE44, "#aaa31c092bea3c4d18", lambda at: bytes.fromhex("484621465246") + call(at + 6, "type_channel") + bytes.fromhex("00bf") * 4),
     (0x0802044E, "b371", lambda at: bytes.fromhex("00bf")), (0x08020454, "f371", lambda at: bytes.fromhex("00bf")),               # the step says "notes" only when the list had room:
     (0x080202CE, "9a71", lambda at: bytes.fromhex("00bf")), (0x080202D4, "da71", lambda at: bytes.fromhex("00bf")),               # the function that adds one sets it
+    (0x0801ED2E, "#73c3e5b7ae0c7ac712", lambda at: bytes.fromhex("184639464246") + call(at + 6, "strip_lane") + bytes.fromhex("0de0")),           # the touch strip's automation
+    # Metronome, count-in and blinking lights by the pattern's Step Size
+    (0x0802F126, "#5932713973b8442214", lambda at: call(at, "beat_at") + bytes.fromhex("00283ff44eaf01380be0")),           # a click of the count-in: "cmp r0, #0; beq (none); subs r0, #1; b (click)"
+    (0x0802F316, "6022", lambda at: bytes.fromhex("07e0")),                                               # metronome() looks itself whether it is a beat
+    (0x0801F1D0, "074bb3f8", lambda at: jump_to(at, entry["metronome"] & ~1)),
+    (0x08020D96, "03eb4303", lambda at: call(at, "count_in")), (0x08020DA4, "a4f8dc30", lambda at: bytes.fromhex("aff30080")),
+    (0x0801AA0C, "b4f8d630", lambda at: call(at, "blink")), (0x0801F43A, "b5f8d630", lambda at: call(at, "blink")),                             # Tick; the pads of the patterns
+    # The page of a long pattern followed what plays at every tick, so another couldn't be chosen. Now when playing comes to a page, in its first two ticks (a start passes over tick 0)
+    (0x0802F1FE, "#2653ea8b818d02d624", lambda at: bytes.fromhex("b4f8d6004ff44073b0fbf3f203fb1203012b98bf84f8d420")),
+    (0x08020646, "02b010bd", lambda at: jump_to(at, entry["stopped"] & ~1)),
+    # Track Octave +4: the top four keys sent notes 0 to 3, and recorded them. Now 127, as on the play pages: "usat r5, #7, r5" for "and r5, r5, #127"; "mov r0, r5", not r8
+    (0x08021EEC, "05f07f05", lambda at: bytes.fromhex("85f30705")), (0x08021F08, "4046", lambda at: bytes.fromhex("2846")),
+    # F1 Play Channel, set while the sequencer is on, was at once the selected track's live channel, and the arpeggiator's. Now it is only kept for F1, and saved
+    (0x0801020A, "#5605cd65de674f2b26", lambda at: bytes.fromhex("4c1e0f2c0fd8744b93f8cd3013b1734b1c70f2e72046") + bl(at + 22, 0x0801E558)),
 )
 for at, was, now in SEQUENCER:
     was = held(at, was) if was else bl(at, {0x080216DC: 0x0801F040, 0x0801C130: 0x0801EE00, 0x0801EC4E: 0x0801EBB0}[at]); now = now(at)
@@ -175,7 +190,6 @@ FILE_BYTES = (
     # files-8: OK in the name editor
     (0x0801B41A, "3570002b", "name_done"),
 )
-def jump_to(at, to): j = bytearray(bl(at, to)); j[3] = j[3] & 0x2F | 0x90; return bytes(j)
 for at, was, now, *is_jump in FILE_CALLS:
     make = jump_to if is_jump else bl; assert img[at - B:at - B + 4] == make(at, was), hex(at)
     img[at - B:at - B + 4] = make(at, (entry[now] if isinstance(now, str) else now) & ~1)
@@ -218,15 +232,31 @@ jump = bytearray(bl(OWN_START, entry["own_start"] & ~1)); jump[3] = jump[3] & 0x
 NAME = ((0x0800CF1E, bl(0x0800CF1E, 0x0801AD56), bl(0x0800CF1E, entry["name_line"] & ~1)), (0x080166DC, struct.pack("<I", 0x080AAC41), struct.pack("<I", entry["ABOUT"])),
         (0x08016568, bytes.fromhex("1123"), bytes.fromhex("0b23")), (0x08016570, bl(0x08016570, 0x0800DBEC), bl(0x08016570, 0x0800DC28)))
 for at, was, now in NAME: assert img[at - B:at - B + len(was)] == was and len(was) == len(now), hex(at); img[at - B:at - B + len(was)] = now
+# The start of the MIDI connection over USB: a pointer in the maker's table
+USB_START = 0x080F9264; assert struct.unpack_from("<I", img, USB_START - B)[0] == 0x0802C841; struct.pack_into("<I", img, USB_START - B, entry["usb_start"] | 1)
 # Diatonic: which chord belongs to a key. Two whole functions of the maker's now jump to ours
 CHORDS = ((0x08025E04, "062908d8", "chord_type"), (0x08025E24, "062a10b5", "chord_root"))
 for at, was, now in CHORDS:
     assert img[at - B:at - B + 4] == bytes.fromhex(was), hex(at); jump = bytearray(bl(at, entry[now] & ~1)); jump[3] = jump[3] & 0x2F | 0x90; img[at - B:at - B + 4] = jump
+# ---- settings, MIDI and the card: the last round ---- (address, the maker's bytes, or the function called there; ours: bytes, or a function's name and what follows the call)
+LAST = (
+    (0x08027480, 0x08077F78, "settings_out", ""), (0x08027C02, 0x08027638, "settings_in", ""), (0x0801EF5C, "83f8e020", "metronome_kept", ""),                 # interface-3
+    (0x0803111C, "4ff47a69", "", "4ff4c069"),                                   # a card that doesn't answer: "mov.w sb, #4000" becomes 1536 ms for each of the three tries of a read
+    (0x0802FB98, "08bf8af80030", "clock_after_stop", "00bf"),                   # midi-5
+    (0x08015E26, "03f03f039342", "room", "00bf"),                               # midi-14, notes-17
+    (0x08016B48, 0x0807A350, "saved_well", ""), (0x080182DE, 0x0807A350, "saved_well", ""),            # files-11
+    (0x08010B2C, 0x08010AC4, "load_sequence", ""), (0x08010A6C, 0x08010990, "project_loaded", ""), (0x0801D288, 0x08010AC4, "session_spoilt", ""),        # files-5
+    # interface-8: a list holds 32 sequences, 32 projects or 64 banks. Its counter now has the number on the card, "32/40", and not that of the list: "ldr r0, [r7]" becomes "[r7, #4]"
+    (0x08014726, "3868", "", "7868"), (0x08011C60, "3868", "", "7868"), (0x08011978, "dbf80000", "", "dbf80400"),
+)
+for at, was, n, now in LAST:
+    was = bl(at, was) if isinstance(was, int) else bytes.fromhex(was); now = (call(at, n) if n else b"") + bytes.fromhex(now); assert len(was) == len(now) and img[at - B:at - B + len(was)] == was, (hex(at), img[at - B:at - B + len(was)].hex())
+    img[at - B:at - B + len(was)] = now
 stock = open(sys.argv[1], "rb").read(); changed = [i for i in range(len(stock)) if stock[i] != img[i]]
 assert all(any(a <= i + B < a + n for a, n in ((RX_POINTER, 4), (MAIN_CALL, 4), (DIN_VECTOR, 4), (MIDI_OUT, 6), (START, 4), (FLUSH, 4), (CARD_CHECK, 4), (KNOB_CALL, 4), (TICK_VECTOR, 4), (NOTE_JUMP, 4), (SESSION_CALL, 4), (NEW_CALL, 4), (PROJECT_CALL, 4), (TOOLS_KNOB, 4), (CARD_WAIT, 4), *((at, 4) for at in SETTINGS_CALLS), (DRIVE, 24), (DRIVE_SETTLE, 4), (DRIVE_SCSI, 4), *((at, 4) for at in DRIVE_OPEN), *((at, 2) for at, _ in DRIVE_FAILED), *((at, 4) for at in DATA_TIMES), *((at, 4) for at, _, _ in NOTE_CALLS), *((at, size(was)) for at, was, _ in NOTE_BYTES),
     *((at, len(now(at))) for at, _, now in SEQUENCER),
     *((at, 4) for at, *_ in FILE_CALLS), *((at, size(was)) for at, was, _ in FILE_BYTES),
-    *((at, size(was)) for at, was, _ in IN_PLACE), *((at, 4) for at in CLOCK_IN), (OWN_START, 4), *((at, 4) for at, _, _ in CHORDS), *((at, len(was)) for at, was, _ in NAME))) for i in changed), [hex(i + B) for i in changed][:4]
+    *((at, size(was)) for at, was, _ in IN_PLACE), *((at, 4) for at in CLOCK_IN), *((at, 4 if isinstance(was, int) else len(was) // 2) for at, was, *_ in LAST), (OWN_START, 4), (USB_START, 4), *((at, 4) for at, _, _ in CHORDS), *((at, len(was)) for at, was, _ in NAME))) for i in changed), [hex(i + B) for i in changed][:4]
 open(sys.argv[2], "wb").write(img)
 print(f"SHA-256 {hashlib.sha256(img).hexdigest()}")
 print(f"code {len(code)} bytes at {CODE:#x}; image {len(img)}; free flash left {0x100000 - len(img)}; rx {entry['rx']:#x} main {entry['main_hook']:#x}")

@@ -15,8 +15,8 @@ const num = (b: ArrayLike<number>, at: number, k: number) => {
   return n;
 };
 
-/** The name people see: the firmware says 7, it is called v0.7. */
-export const called = (version: number) => `disk0rd v0.${version}`;
+/** The name people see. The version byte: 1 to 15 were 0.1 to 0.15; from 16 on the high half counts whole versions, 0x10 is 1.0. */
+export const called = (version: number): string => `disk0rd v${version >> 4}.${version & 15}`;
 
 export type Request =
   | { op: "ping" }

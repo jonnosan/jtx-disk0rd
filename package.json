@@ -1,6 +1,6 @@
 {
   "name": "jtx-disk0rd",
-  "version": "0.13.0",
+  "version": "1.0.0",
   "private": true,
   "description": "disk0rd: firmware add-on and browser panel for the ISLA KordBot.",
   "license": "MIT",
