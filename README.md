@@ -32,7 +32,7 @@ Going back is the same, with the other button; ISLA's own updater does it too. T
 | What | On our KordBot | On the demo unit, or simulated |
 |---|---|---|
 | The faults of the maker's firmware that disk0rd mends | [the list](firmware/README.md#disk0rd-v10-against-islas-build) says which | yes, in an emulator that runs the whole firmware: each fault shown on the maker's file and gone on ours, with the cases beside it that must not change |
-| An hour without a pause: the sequencer started and stopped, the screen read, files copied both ways, dumps caught and sent out of the MIDI socket | not yet with this build | |
+| An hour without a pause: the sequencer started and stopped, the screen read, files copied both ways, dumps caught and sent out of the MIDI socket | yes, 26 Dec 2026: 60 rounds in 61 minutes, no restart, no late clock tick in 115,325, every copied byte right | 6 answers over USB arrived damaged and were asked for again |
 | Notes and MIDI clock at the tempo that is set | yes, playing at 60, 97, 120, 122, 124 and 174: within 0.02%; also with a computer reading the screen | yes, in an emulator, at every tempo from 20 to 300 |
 | Cards taken out and put back | yes: 16 times, 8 of them while it caught a dump; never stood still, every dump whole | yes, in an emulator with the maker's card driver: at many moments, also during a save and with another card |
 | Screen, lights, keys and knobs from the page | yes | yes |

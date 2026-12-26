@@ -77,20 +77,20 @@ real one, ours; all of it was run in an emulator.
 | B29 | Opening the voicing editor on a pad stored in Diatonic empties it, and an inversion is lost | nothing is written until you change something, and the editor shows such a pad as it is | not yet |
 | B30 | A pad shifted with < or > and copied with ALT + pad loses the shift | copied as it sounds | not yet |
 | B31 | Holding E2 to E8 in the name editor, then turning E1, makes the KordBot stand still until it is unplugged | a held knob does nothing there | not yet |
-| B32 | "USB Drive" with no card in, or a card pulled out or failing while the computer uses it, can make the KordBot stand still, and the computer may never hear that a write failed | it doesn't open without a card, closes by itself when the card goes, and the computer gets an error. Nothing meant for one card is written to another | a good card, yes: 3 MB each way, every byte, and ejected; the rest, not yet |
-| B33 | With an outside clock, a jump to a much slower or faster tempo is ignored; and after a Stop from a master that then sends no clock, the arpeggiator stays silent | followed; plays | not yet |
-| B34 | Start, Stop and Continue of an outside clock aren't passed on, so the next machine gets a clock and never starts. MIDI Thru leaves out the clock | passed on wherever the clock goes, and with MIDI Thru. From DIN In to DIN Out only with MIDI Thru on | not yet |
+| B32 | "USB Drive" with no card in, or a card pulled out or failing while the computer uses it, can make the KordBot stand still, and the computer may never hear that a write failed | it doesn't open without a card, closes by itself when the card goes, and the computer gets an error. Nothing meant for one card is written to another | yes: chosen with no card in, and the card pulled out twice, once while the computer read from it: it closed by itself and answered within 3 seconds, the files as before. A failed write, not yet |
+| B33 | With an outside clock, a jump to a much slower or faster tempo is ignored; and after a Stop from a master that then sends no clock, the arpeggiator stays silent | followed; plays | yes: from 120 to 60 to 97 |
+| B34 | Start, Stop and Continue of an outside clock aren't passed on, so the next machine gets a clock and never starts. MIDI Thru leaves out the clock | passed on wherever the clock goes, and with MIDI Thru. From DIN In to DIN Out only with MIDI Thru on | yes: Start and Stop, from USB to DIN Out |
 | B35 | A note-off to USB is lost now and then, when an interrupt sends at the same moment | sent | no: too rare to show |
 | B36 | MIDI files: many play 1 BPM slow; transposing one resets volume and pan; one that can't be played says nothing | the file's tempo; left alone; "Can't play" | not yet |
 | B37 | Bluetooth In works only with DIN In on; Ext. MIDI Control shows old channels after Split; Brightness goes down to a black screen; the touch strip never reaches full bend; System Reset is three bytes on DIN | each put right; Brightness ends at 3% | not yet |
-| B38 | If the KordBot sends MIDI over USB while it is a USB drive, or while nothing is connected, it sends none over USB afterwards until it is switched off and on | it goes on when the connection is back | the fault, yes; the cure, not yet |
-| B39 | The metronome's settings, and whether it is on, are not saved | saved | not yet |
+| B38 | If the KordBot sends MIDI over USB while it is a USB drive, or while nothing is connected, it sends none over USB afterwards until it is switched off and on | it goes on when the connection is back | yes |
+| B39 | The metronome's settings, and whether it is on, are not saved | saved | yes, over a restart |
 | B40 | At a Step Size other than 1/16 the metronome, the count-in and the beat lights run at the wrong speed | with the tempo | not yet |
 | B41 | While a long pattern plays, the page you choose is changed back at once | it stays until playing comes to the next page | not yet |
 | B42 | Changing F1 Play Channel in the sequencer moves the selected track's keys and pads to that channel | only the play pages change | not yet |
 | B43 | The pitch stays bent when you stop in the middle of a bend | it goes back to the middle | not yet |
-| B44 | With MIDI Thru on, a note from an outside keyboard is begun twice on the next machine | once | not yet |
-| B45 | Stop from outside doesn't stop a latched arpeggio if the master's clock goes on | it is silent until Start, Continue or a new chord | not yet |
+| B44 | With MIDI Thru on, a note from an outside keyboard is begun twice on the next machine | once | yes |
+| B45 | Stop from outside doesn't stop a latched arpeggio if the master's clock goes on | it is silent until Start, Continue or a new chord | yes |
 | B46 | While the KordBot is busy, notes from an outside keyboard with aftertouch can be lost, or hang | aftertouch, bend and controllers give way first | not yet |
 | B47 | A damaged song or project file opens as an empty one without a word, and saving then writes over the file you had open before | "Load failed", and saving asks for a name. What was in memory is still lost | not yet |
 | B48 | A save whose very last write fails counts as saved, and the good copy is deleted | "Save failed", and the good copy stays | no: needs a dying card |
@@ -125,5 +125,6 @@ that part as ISLA made it.
 | D7 | Poly Keyboard: Latch switched off silences an arpeggio whose keys are still held | play the keys again |
 | D8 | Changing a pad's note in the Drum Kit leaves hits already recorded on the old note | |
 | D9 | With a Step Size of 1/32 or 1/64 and a pattern that isn't a whole number of beats, the click starts again with the pattern | |
+| D10 | A card put in while the SD Card page is open can be called "Unreadable" there | the card is fine: leave the page with X and it is taken up |
 
 Something else? [Report a bug](https://github.com/jonnosan/jtx-disk0rd/issues/new).
