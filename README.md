@@ -6,6 +6,7 @@ An independent project, not made or endorsed by ISLA Electronics. Nothing of the
 
 ## What it does
 
+- **About 50 faults of ISLA's firmware put right.** Among them: notes that hang when you change track or page with a key held, wrong chords in many Diatonic scales, a tempo that runs a little fast and a MIDI clock that runs slow, and SD cards that make it stand still. Some music sounds different afterwards. [The whole list](firmware/README.md#disk0rd-v10-against-islas-build).
 - **Knob banks.** Up to six banks of four named knobs, each with its CC number, on the KordBot's own screen. They are saved as a file for the SD card. This works with the maker's firmware too.
 - **Chord banks.** Twelve chords for the pads, by name and shape or note by note, saved as a bank file for the card. This works with the maker's firmware too.
 - **Live panel.** The KordBot's screen, lights, keys and knobs in the browser, over USB.

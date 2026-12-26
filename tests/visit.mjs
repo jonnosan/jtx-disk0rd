@@ -6,6 +6,9 @@ const out = process.argv[2]; if (out) mkdirSync(out, { recursive: true });
 const server = await preview({ preview: { port: 0 }, logLevel: "error" }), url = server.resolvedUrls.local[0];
 const browser = await chromium.launch({ channel: "chrome", headless: true }), errors = [], fails = [];
 const check = (ok, what) => { console.log(ok ? "ok  " : "FAIL", what); if (!ok) fails.push(what); };
+{ const html = await (await fetch(url)).text(), png = readFileSync("dist/preview.png");
+  for (const p of ["title", "description", "image"]) check(html.includes(`property="og:${p}"`), `a link to the page shows its ${p}`);
+  check(png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630, "the preview picture has the size the page says"); }
 for (const [w, h] of [[1280, 768], [390, 780]]) {
   const page = await (await browser.newContext({ viewport: { width: w, height: h }, acceptDownloads: true })).newPage();
   page.on("console", (c) => c.type() === "error" && errors.push(`${w}: ${c.text()}`)); page.on("pageerror", (e) => errors.push(`${w}: ${e.message}`));
