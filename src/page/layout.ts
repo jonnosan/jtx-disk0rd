@@ -1,5 +1,6 @@
 /** The knob banks being edited: kept in this browser, saved and opened as a small text file. */
 import start from "../../vectors/banks.json" with { type: "json" };
+import { keep as store, kept } from "jtx-panel-kit/core/store";
 import { nameFault, type Layout } from "../device/kbs.js";
 const KEY = "disk0rd-banks";
 export const EXAMPLES = start.map((b) => ({ name: b.name === "vp303" ? "VP303" : "VP303 drums", layout: b.layout as Layout }));
@@ -24,13 +25,7 @@ export function fault(x: unknown): string | null {
   return null;
 }
 export function load(): Layout {
-  try { const l: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null"); if (l && !fault(l)) return l as Layout; } catch { /* the example, then */ }
+  try { const l: unknown = JSON.parse(kept(KEY) ?? "null"); if (l && !fault(l)) return l as Layout; } catch { /* the example, then */ }
   return structuredClone(EXAMPLES[0]!.layout);
 }
-export function keep(l: Layout) { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { /* not kept */ } }
-export function download(name: string, data: Uint8Array | string) {
-  const a = document.createElement("a"), url = URL.createObjectURL(new Blob([data as BlobPart]));
-  a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
-/** The panel and all that is said about the connection are at the top: what starts one from further down goes there. */
-export const toPanel = () => scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+export function keep(l: Layout) { store(KEY, JSON.stringify(l)); }

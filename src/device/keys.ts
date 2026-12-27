@@ -1,6 +1,6 @@
 /** What the panel's codes send: keys 0 to 77 as the firmware numbers them; 100 to 107 a knob's step up, 200 to 207 down, 300 to 307 its press. */
-import type { KeySender } from "jtx-panel-kit/src/core/keys.js";
-import type { Exchange } from "jtx-panel-kit/src/core/session.js";
+import type { KeySender } from "jtx-panel-kit/core/keys";
+import type { Exchange } from "jtx-panel-kit/core/session";
 import { decode, encode, type Request } from "./protocol.js";
 
 export const done = (m: Uint8Array) => {

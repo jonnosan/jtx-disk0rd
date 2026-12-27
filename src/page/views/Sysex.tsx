@@ -1,6 +1,6 @@
+import { saveFile as download } from "jtx-panel-kit/files/save";
 import { useEffect, useState } from "preact/hooks";
 import { called, CAN, goodName, PORT } from "../../device/protocol.js";
-import { download } from "../layout.js";
 import { useModel, type Model } from "../model.js";
 type Ports = 1 | 2 | 3;
 /** A computer's file name as one for the card. */
@@ -38,7 +38,7 @@ export function Sysex({ m }: { m: Model }) {
         {m.partly && m.files !== null && <p class="bad" id="sx-partly">This list isn't complete{busy ? " yet" : ": press \"Read the card again\""}.</p>}
         <div class="row">
           <button id="sx-catch" class="main" disabled={busy} onClick={() => void m.library({ op: "catch", ports, quiet: 20 })}>Catch a dump</button>
-          <label class={`filepick ${busy ? "off" : ""}`}>Copy a file onto the card<input id="sx-add" type="file" accept=".syx,.SYX" multiple disabled={busy} onChange={(e) => { const t = e.currentTarget; void add(t.files).finally(() => (t.value = "")); }} /></label>
+          <label class={`btn ${busy ? "off" : ""}`}>Copy a file onto the card<input class="hide" id="sx-add" type="file" accept=".syx,.SYX" multiple disabled={busy} onChange={(e) => { const t = e.currentTarget; void add(t.files).finally(() => (t.value = "")); }} /></label>
           <button id="sx-list" disabled={busy} onClick={() => void m.list()}>Read the card again</button>
           <button disabled={!busy || !m.linked} onClick={() => m.cancel()}>Cancel</button>
         </div>

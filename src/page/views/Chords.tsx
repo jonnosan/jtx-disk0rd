@@ -1,7 +1,7 @@
 /** Twelve chords to a bank, as a file for the card's /banks folder. Works with the maker's firmware too. */
+import { saveFile as download } from "jtx-panel-kit/files/save";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { BankError, NOTES, noteName, padFault, readBank, readNotes, SHAPES, writeBank, type Pad } from "../../device/kmb.js";
-import { download } from "../layout.js";
 
 const KEY = "disk0rd-chords", ROOTS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const empty = (): Pad[] => Array.from({ length: 12 }, () => ({ kind: "empty" }) as Pad);
@@ -95,7 +95,7 @@ export function Chords() {
       <p class="muted">Notes: letters with an octave (C4 is middle C, note 60), sharps or flats, or MIDI numbers; at most {NOTES}. "Hear it" is a plain tone from the browser, not the KordBot.</p>
       {typo ? <p class="bad" role="alert">Pad M{Number(typo[0]) + 1}, its notes: {typo[1]}</p> : first >= 0 && <p class="bad" role="alert">Pad M{first + 1}: {faults[first]}</p>}
       <div class="row"><button onClick={() => all(example(up), "C SEVENTHS", "The example is in the table.")}>Example: sevenths in C</button><button onClick={() => all(empty(), "MY CHORDS", "All twelve pads are empty.")}>Clear all</button>{before && <button id="kmb-undo" onClick={() => { setWrong({}); setFresh((f) => f + 1); keep({ pads: before.pads, name: before.name }); setBefore(null); say("The twelve from before are back."); }}>Undo: the twelve from before</button>}
-        <label class="filepick">Open a bank<input id="kmb-open" type="file" accept=".kmb,.KMB" onChange={(e) => { const t = e.currentTarget; void open(t.files?.[0]).finally(() => (t.value = "")); }} /></label></div>
+        <label class="btn">Open a bank<input class="hide" id="kmb-open" type="file" accept=".kmb,.KMB" onChange={(e) => { const t = e.currentTarget; void open(t.files?.[0]).finally(() => (t.value = "")); }} /></label></div>
       <h3>Onto the KordBot</h3>
       <div class="row"><label class="pick">Name of the bank<input aria-label="Bank name" maxLength={16} value={name} onInput={(e) => keep({ name: e.currentTarget.value })} /></label>
         <button id="kmb-save" class="main" disabled={!!typo || first >= 0 || nameBad || pads.every((p) => p.kind === "empty")} onClick={() => { download(`${file}.kmb`, writeBank(pads)); say(`Saved ${file}.kmb to your downloads.`); }}>Save the bank file</button></div>

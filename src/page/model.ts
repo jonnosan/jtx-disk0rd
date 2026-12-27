@@ -1,12 +1,11 @@
 /** The page's one source of truth: which unit, does it answer, its screen and lights, which keys are held. */
-import { useEffect, useReducer } from "preact/hooks";
-import { guardJobs, holdUnit } from "jtx-panel-kit/src/core/guards.js";
-import { keyRules, Keys, type RawKeyRules } from "jtx-panel-kit/src/core/keys.js";
-import { Log } from "jtx-panel-kit/src/core/log.js";
-import { MidiPorts, midiSupport, requestMidi, type Side } from "jtx-panel-kit/src/core/midi.js";
-import { Poller } from "jtx-panel-kit/src/core/poller.js";
-import { tap, type Port } from "jtx-panel-kit/src/core/port.js";
-import { Session, type Exchange } from "jtx-panel-kit/src/core/session.js";
+import { useLive } from "jtx-panel-kit/app/live";
+import { Link } from "jtx-panel-kit/core/link";
+import { Topics } from "jtx-panel-kit/core/topics";
+import { keyRules, Keys, type RawKeyRules } from "jtx-panel-kit/core/keys";
+import { Log } from "jtx-panel-kit/core/log";
+import { Poller } from "jtx-panel-kit/core/poller";
+import { Session, type Exchange } from "jtx-panel-kit/core/session";
 import { DemoUnit } from "../demo/unit.js";
 import type { Layout } from "../device/kbs.js";
 import { done, sender } from "../device/keys.js";
@@ -17,20 +16,20 @@ import panel from "../panel.json" with { type: "json" };
 
 export const RULES = keyRules(panel.rules as RawKeyRules);
 type Topic = "state" | "screen";
-const REMEMBER = "disk0rd-ports";
-const remembered = (): Partial<Record<Side, string>> => { try { return JSON.parse(localStorage.getItem(REMEMBER) ?? "{}") as Partial<Record<Side, string>>; } catch { return {}; } };
 const wants = <K extends Reply["op"]>(...ops: K[]) => (m: Uint8Array) => { const r = decode(m); return r && (ops as string[]).includes(r.op) ? (r as Extract<Reply, { op: K }>) : undefined; };
 
 /** What the unit answered instead of doing it. */
 class Said extends Error { constructor(readonly result: string, words?: string) { super(words ?? RESULT_WORDS[result] ?? "the unit refused it"); } }
 
 export class Model {
-  mode: "none" | "demo" | "unit" = "none";
-  unit: DemoUnit | null = null;
-  ports: MidiPorts | null = null;
-  session: Session | null = null;
   keys: Keys | null = null;
-  log = new Log(describe, 12_000);
+  readonly log = new Log(describe, 12_000);
+  /** the KordBot or the demo unit: connecting, the ports, one tab at a time (the kit's) */
+  readonly link = new Link({
+    name: "disk0rd-unit", log: this.log, remember: "disk0rd-ports",
+    session: (port) => new Session(port, { message: encode({ op: "ping" }), match: (m) => { const r = wants("ping")(m); if (r) this.firmware = r; return r; } }, 400),
+    begin: (s) => this.begin(s), end: () => { this.endWork(); this.keys?.releaseAll(); },
+  });
   screen = new UnitScreen();
   lights: [number, number] = [0, 0];
   pads = 0;
@@ -54,14 +53,17 @@ export class Model {
   private working = false;
   private whole = 0;
   firmware: { version: number; can: number } | null = null;
-  message = "";
-  private poller: Poller | null = null;
-  private offs: (() => void)[] = [];
-  private ears: Record<Topic, Set<() => void>> = { state: new Set(), screen: new Set() };
+  private readonly topics = new Topics<Topic>();
+  constructor() { this.link.on(() => this.tell()); }
 
-  on(t: Topic, fn: () => void) { this.ears[t].add(fn); return () => void this.ears[t].delete(fn); }
-  tell(t: Topic = "state") { for (const e of [...this.ears[t]]) e(); }
-  get linked() { return this.session?.status.phase === "ready"; }
+  on(t: Topic, fn: () => void) { return this.topics.on(t, fn); }
+  tell(t: Topic = "state") { this.topics.tell(t); }
+  get mode() { return this.link.mode; }
+  get unit() { return this.link.demo as DemoUnit | null; }
+  get ports() { return this.link.ports; }
+  get session() { return this.link.session; }
+  get message() { return this.link.message; }
+  get linked() { return this.link.linked; }
   /** an older version of ours has no screen or keys for the page */
   get hasFiles() { return this.linked && !!this.firmware && (this.firmware.can & CAN.files) !== 0; }
   get panels() { return !!this.firmware && (this.firmware.can & CAN.panel) !== 0; }
@@ -71,53 +73,25 @@ export class Model {
     return code < 64 && Math.floor(this.lights[code >> 5]! / 2 ** (code & 31)) % 2 === 1;
   }
 
-  startDemo(banks: Layout["banks"], stock = false) {
-    this.stop();
-    const u = new DemoUnit(banks, stock);
-    u.start();
-    this.unit = u;
-    this.mode = "demo";
-    this.link(u);
-  }
+  startDemo(banks: Layout["banks"], stock = false) { this.link.startDemo(new DemoUnit(banks, stock)); }
   /** Only on the owner's click: the browser may ask for MIDI permission. */
-  async connect(): Promise<void> {
-    const ok = midiSupport();
-    if (!ok.ok) return this.say(ok.reason === "insecure" ? "Web MIDI needs the page over https." : `${ok.reason === "safari" ? "Safari" : "This browser"} has no Web MIDI. Use Chrome or Edge on a computer, or try the demo unit.`);
-    let access;
-    try { access = await requestMidi(); } catch { return this.say("The browser did not allow MIDI. Allow it for this page (the icon by the address) and try again."); }
-    this.stop();
-    const ports = new MidiPorts(access, remembered());
-    this.ports = ports;
-    this.mode = "unit";
-    this.link(ports.port);
-    const s = this.session;
-    this.offs.push(ports.watch((link, back) => {
-      if (link === "unplugged" || link === "failed" || link === "none") s?.unplugged();
-      if (back) s?.recheck();
-      this.tell();
-    }));
-    if (ports.link === "open") s?.recheck(); else s?.unplugged();
-    this.tell();
-  }
-  rememberPort(side: Side, name: string | null) {
-    try { const r = remembered(); if (name) r[side] = name; else delete r[side]; localStorage.setItem(REMEMBER, JSON.stringify(r)); } catch { /* no storage: chosen again next time */ }
-  }
+  connect() { return this.link.connect(); }
 
-  private link(port: Port) {
-    const s = new Session(tap(port, (d, m) => this.log.add(d, m)), { message: encode({ op: "ping" }), match: (m) => { const r = wants("ping")(m); if (r) this.firmware = r; return r; } }, 400);
-    this.session = s;
-    this.keys = new Keys(s, sender((m) => { if (this.ports && this.ports.link !== "open") return false; s.port.send(m); return true; }), RULES);
-    this.offs.push(this.keys.subscribe(() => this.tell()), s.subscribe((now) => {
-      if (now.phase !== "ready" && this.fresh) { this.fresh = false; this.tell("screen"); }
-      this.tell();
-    }));
-    this.poller = new Poller(s, [{ every: 1, job: (x) => this.look(x) }], { gapMs: 15, retryMs: 1000, paused: () => document.hidden || (!!this.ports && this.ports.link !== "open") });
+  /** The unit is this tab's: keys and polling. Returns what ends them. */
+  private begin(s: Session): () => void {
+    const keys = (this.keys = new Keys(s, sender((m) => { if (this.ports && this.ports.link !== "open") return false; s.port.send(m); return true; }), RULES));
+    const offs = [keys.subscribe(() => this.tell()), s.subscribe((now) => { if (now.phase !== "ready" && this.fresh) { this.fresh = false; this.tell("screen"); } })];
+    const poller = new Poller(s, [{ every: 1, job: (x) => this.look(x) }], { gapMs: 15, retryMs: 1000, paused: () => document.hidden || (!!this.ports && this.ports.link !== "open") });
     // hidden, the page asks nothing, and the unit lets go of held keys by itself after 3 s: the page must know
-    const hide = () => { if (document.hidden) this.keys?.releaseAll("Let go: the page went to the background."); };
+    const hide = () => { if (document.hidden) keys.releaseAll("Let go: the page went to the background."); };
     document.addEventListener("visibilitychange", hide);
-    this.offs.push(() => document.removeEventListener("visibilitychange", hide));
-    this.offs.push(holdUnit("disk0rd-unit", s.busy), guardJobs(s));
-    this.tell();
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      poller.stop(); keys.dispose(); for (const off of offs) off();
+      this.keys = null; this.screen = new UnitScreen(); this.lights = [0, 0]; this.pads = 0; this.playing = this.fresh = this.torn = this.unsaved = false;
+      this.firmware = null; this.files = null; this.progress = null; this.partly = this.listed = false;
+      this.tell("screen");
+    };
   }
   /** One round: the lights, then at most four pieces of the screen, so that keys and knobs get in between. */
   private async look(x: Exchange) {
@@ -240,26 +214,10 @@ export class Model {
   /** Leaving in the middle: else the unit goes on catching, and takes the next visit's questions for the dump. */
   private endWork() { this.stopped = true; if (this.working) { this.working = false; this.tellCancel(); } }
 
-  stop() {
-    this.endWork();
-    this.keys?.releaseAll(); this.keys?.dispose(); this.poller?.stop();
-    for (const off of this.offs.splice(0)) off();
-    this.session?.close(); this.unit?.close(); this.ports?.close();
-    this.unit = this.session = this.poller = this.keys = this.ports = null;
-    this.mode = "none"; this.screen = new UnitScreen(); this.lights = [0, 0]; this.pads = 0; this.playing = this.fresh = this.torn = this.unsaved = false; this.firmware = null; this.files = null; this.progress = null; this.partly = this.listed = false;
-    this.tell("screen"); this.tell();
-  }
-  /** Held keys let go first, then the session closes. */
-  async disconnect() {
-    const s = this.session;
-    this.endWork();
-    if (s && this.linked && this.keys) { this.keys.releaseAll(); await Promise.race([s.run(async () => 0), new Promise((r) => setTimeout(r, 1500))]).catch(() => undefined); }
-    this.stop();
-  }
-  leaving() { if (this.linked) this.keys?.releaseAtOnce(); this.stop(); }
-  say(text: string) { this.message = text; this.tell(); setTimeout(() => { if (this.message === text) { this.message = ""; this.tell(); } }, 9000); }
+  stop() { this.link.stop(); }
+  disconnect() { return this.link.disconnect(); }
+  /** The tab closes: nothing can be waited for. */
+  leaving() { if (this.linked) this.keys?.releaseAtOnce(); this.link.stop(); }
+  say(text: string) { this.link.say(text); }
 }
-export function useModel(m: Model, t: Topic = "state") {
-  const [, again] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => m.on(t, () => again(0)), [m, t]);
-}
+export const useModel = (m: Model, t: Topic = "state") => useLive((again) => m.on(t, again), [m, t]);

@@ -4,20 +4,26 @@
  *   3. only then the boot loader's one sector that differs (0x08004000), read back and compared.
  *  The boot loader's first sector and the settings bytes of the chip are never written. The chip's own update mode is in ROM: whatever goes wrong here, the
  *  pinhole button still leads to it. Every step looks at what is in the unit first, so a job that broke off is finished by doing it again. */
-import { sha256 } from "../device/patch.js";
-import type { Sector } from "./dfu.js";
+import { same, sha256 } from "jtx-panel-kit/files/bytes";
+import { readTwice, type Sector } from "jtx-panel-kit/install/dfu";
 
 export const FLASH = 0x08000000, SIZE = 0x100000, APP = 0x8000, LOADER_SECTOR = 0x4000;
-export class InstallError extends Error {}
+/** `begun`: the unit may have been changed by then, so that it won't start until the job is done again. */
+export class InstallError extends Error {
+  constructor(message: string, readonly begun = false) {
+    super(message);
+    this.name = "InstallError";
+  }
+}
 export interface Chip {
   read(at: number, size: number, tell?: (done: number) => void): Promise<Uint8Array>;
   erase(at: number): Promise<void>;
   write(at: number, data: Uint8Array, tell?: (done: number) => void): Promise<void>;
 }
+const AGAIN = "The KordBot won't start until it is finished: go back to update mode, and do it again from there.";
 export type Step = "backup" | "check" | "erase" | "write" | "verify" | "loader";
 export type Tell = (step: Step, done: number, of: number) => void;
 
-const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
 /** The STM32F405's 1 MB, the only chip this is for. */
 export function rightChip(s: readonly Sector[]) {
   const sizes = [16, 16, 16, 16, 64, ...Array<number>(7).fill(128)].map((k) => k * 1024);
@@ -27,13 +33,10 @@ export function rightChip(s: readonly Sector[]) {
 
 const words = (e: unknown) => (e instanceof Error ? e.message.replace(/\.$/, "") : String(e));
 export async function backup(chip: Chip, tell: Tell = () => undefined): Promise<Uint8Array> {
-  let a: Uint8Array, b: Uint8Array;
-  try {
-    a = await chip.read(FLASH, SIZE, (d) => tell("backup", d, 2 * SIZE));
-    b = await chip.read(FLASH, SIZE, (d) => tell("backup", SIZE + d, 2 * SIZE));
-  } catch (e) { throw new InstallError(`The reading broke off (${words(e)}). Nothing was written. Do step 5 again.`); }
-  if (!same(a, b)) throw new InstallError("Two readings of the unit differ, so there is no safe backup. Nothing was written. Try another cable or USB port.");
-  return a;
+  let all: Uint8Array | null;
+  try { all = await readTwice(chip, FLASH, SIZE, (d, of) => tell("backup", d, of)); } catch (e) { throw new InstallError(`The reading broke off (${words(e)}). Nothing was written. Find it again.`); }
+  if (!all) throw new InstallError("Two readings of the unit differ, so there is no safe backup. Nothing was written. Try another cable or USB port.");
+  return all;
 }
 
 /** `near`: the maker's code with ours put into it, but not this version of ours, or a job that broke off near its end. `other`: another firmware, or a job
@@ -55,8 +58,8 @@ export function whatIs(flash: Uint8Array, maker: Uint8Array, ours: Uint8Array, e
 export async function install(chip: Chip, sectors: readonly Sector[], image: Uint8Array, want: string, loaders: readonly Uint8Array[], tell: Tell = () => undefined): Promise<void> {
   const begun = { yes: false };
   try { await put(chip, sectors, image, want, loaders, tell, begun); } catch (e) {
-    if (e instanceof InstallError) throw e;
-    throw new InstallError(begun.yes ? `The write broke off (${words(e)}). The KordBot won't start until it is finished: do steps 5 and 6 again.` : `It broke off (${words(e)}) before anything was written.`);
+    if (e instanceof InstallError) throw new InstallError(e.message, begun.yes);
+    throw new InstallError(begun.yes ? `The write broke off (${words(e)}). ${AGAIN}` : `It broke off (${words(e)}) before anything was written.`, begun.yes);
   }
 }
 /** Writes `image` (its SHA-256 is asked for again here). `loaders`: the boot loaders this may meet, the maker's and ours. */
@@ -73,12 +76,12 @@ async function put(chip: Chip, sectors: readonly Sector[], image: Uint8Array, wa
   begun.yes = true;
   for (const s of uses) { await chip.erase(s.at); tell("erase", ++n, uses.length); }
   await chip.write(FLASH + APP, app, (d) => tell("write", d, app.length));
-  if (!same(await chip.read(FLASH + APP, app.length, (d) => tell("verify", d, app.length)), app)) throw new InstallError("What is in the unit isn't what was sent. The KordBot may not start until it is finished: do steps 5 and 6 again.");
+  if (!same(await chip.read(FLASH + APP, app.length, (d) => tell("verify", d, app.length)), app)) throw new InstallError(`What is in the unit isn't what was sent. ${AGAIN}`);
   if (same(there, target)) return;
   const part = image.subarray(LOADER_SECTOR, APP);
   tell("loader", 0, 1);
   await chip.erase(FLASH + LOADER_SECTOR);
   await chip.write(FLASH + LOADER_SECTOR, part);
-  if (!same(await chip.read(FLASH, APP), target)) throw new InstallError("The start-up part didn't go in right. The KordBot may not start until it is finished: do steps 5 and 6 again.");
+  if (!same(await chip.read(FLASH, APP), target)) throw new InstallError(`The start-up part didn't go in right. ${AGAIN}`);
   tell("loader", 1, 1);
 }

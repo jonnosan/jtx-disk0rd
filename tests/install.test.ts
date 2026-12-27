@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sha256 } from "../src/device/patch.js";
-import { sectors } from "../src/install/dfu.js";
-import { FakeChip, FLASH_NAME } from "../src/install/fakechip.js";
+import { sectors } from "jtx-panel-kit/install/dfu";
+import { FakeChip, FLASH_NAME } from "jtx-panel-kit/testing/fakechip";
 import { APP, backup, FLASH, install, LOADER_SECTOR, rightChip, whatIs } from "../src/install/kordbot.js";
 
 // images of our own making, shaped like the real ones
@@ -58,7 +58,7 @@ describe("on and off again", () => {
   });
   it("says of an accident whether anything was changed", async () => {
     const c = new FakeChip(maker); c.left = 3; await expect(put(c, ours)).rejects.toThrow("before anything was written");
-    c.left = 60; await expect(put(c, ours)).rejects.toThrow(/broke off.*won't start until.*steps 5 and 6/); expect(c.erased.length).toBeGreaterThan(0);
+    c.left = 60; await expect(put(c, ours)).rejects.toThrow(/broke off.*won't start until.*back to update mode/); expect(c.erased.length).toBeGreaterThan(0);
     c.left = 5; await expect(backup(c.dfu())).rejects.toThrow("Nothing was written");
   });
   it("sees a byte that went in wrong", async () => {

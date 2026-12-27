@@ -1,5 +1,5 @@
 /** The unit's screen for the kit: its 13-bit colours as shades of a palette that grows as colours turn up. 0 is black. */
-import { Pixels } from "jtx-panel-kit/src/core/pixels.js";
+import { Pixels } from "jtx-panel-kit/core/pixels";
 import { HEIGHT, rgb, WIDTH, type Piece } from "./protocol.js";
 
 const css = (c: number) => `#${rgb(c).map((v) => v.toString(16).padStart(2, "0")).join("")}`;

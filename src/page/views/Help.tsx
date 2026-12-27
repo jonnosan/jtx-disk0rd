@@ -1,7 +1,10 @@
 import type { Model } from "../model.js";
-import { BugReport, FirmwareSource } from "./Links.js";
+import { ClaimTable } from "jtx-panel-kit/app/Untested";
+import { BugReport } from "jtx-panel-kit/view/Links";
+import { CLAIMS } from "../claims.js";
+import { Out, pageNow, reportOf, SOURCES } from "./bits.js";
 
-export function Help({ m, version, firmware }: { m: Model; version: string; firmware: () => void }) {
+export function Help({ m, firmware }: { m: Model; firmware: () => void }) {
   const a = (href: string, t: string) => <a href={href} rel="noopener">{t}</a>;
   return (
     <>
@@ -24,17 +27,19 @@ export function Help({ m, version, firmware }: { m: Model; version: string; firm
         <li>A dump that came in damaged or was stopped is kept as <code>.BAD</code>, never as a good file. One that the card can't take stays in memory: put in another card and save it from there. Don't open MIDI Tools, a chord set or a file before that, they use the same memory.</li><li><b>X</b> goes back. While a dump is awaited the KordBot sends no MIDI of its own.</li><li>While the KordBot itself sends a long file to USB, this page gets no answers and may say so; it goes on by itself.</li></ul>
       <h2>Limits</h2>
       <ul><li>If the card ever gives an error, copy its files to a computer and format it. Don't just delete a file named <code>CATCH00.TMP</code> (or 01, 02 …) there: after an error it can share its place on the card with a good file.</li><li>The touch strip can't be played from the page.</li><li>Of the card, the page sees only the folder SYX.</li><li>It is made for the firmware of 5 October 2026 only.</li><li>The page can't hear what other devices send to the KordBot.</li></ul>
+      <h2>What was tried on a real KordBot</h2>
+      <ClaimTable claims={CLAIMS} />
       <h2>Nothing happens?</h2>
       <ol><li>The maker's firmware never answers this page: see <button class="link" onClick={firmware}>Firmware</button>.</li><li>The wrong port: choose the KordBot's own for both directions.</li><li>A cable that only carries power.</li><li>Another program has the port, on Windows above all: close it.</li></ol>
-      <p>Still stuck, or something is wrong? <BugReport m={m}>Report a bug</BugReport> on GitHub (it needs a free account there). The form opens with this page's version, the firmware and your browser filled in; please add the MIDI log.</p>
+      <p>Still stuck, or something is wrong? <BugReport about={() => reportOf(m)} /> on GitHub (it needs a free account there). The form opens with this page's version, the firmware and your browser filled in; please add the MIDI log.</p>
       <h2>Credits</h2>
-      <ul><li>Made by Jonno Downes with Claude Code. MIT licence. Our firmware's source, with its build script, is <FirmwareSource>on GitHub</FirmwareSource>.</li>
+      <ul><li>Made by Jonno Downes with Claude Code. MIT licence. Our firmware's source, with its build script, is <Out to={SOURCES.firmware}>on GitHub</Out>.</li>
         <li>The KordBot and its firmware are the work of {a("https://islaelectronics.com/", "ISLA Electronics")}. This is an independent project, not made or endorsed by them; none of their code is in this page. KordBot is their name.</li>
         <li>{a("https://github.com/devanlai/webdfu", "webdfu")} by Devan Lai (ISC) showed that a browser can use this chip's update mode.</li>
         <li>{a("https://preactjs.com/", "Preact")} (MIT), {a("https://github.com/jonnosan/jtx-panel-kit", "jtx-panel-kit")} (MIT).</li></ul>
       <h2>Privacy</h2>
-      <p>The page sends nothing anywhere (Report a bug opens GitHub, where you see what you send). Your knob banks, chord banks and the names of the MIDI ports you chose are kept in this browser. Files you choose stay on your computer.</p>
-      <p class="muted">Page version {version}.</p>
+      <p>The page sends nothing anywhere (Report a bug opens GitHub, where you see what you send). Your knob banks, chord banks and the names of the MIDI ports you chose are kept in this browser, and, if writing the firmware broke off, that it did, until it is finished. Files you choose stay on your computer.</p>
+      <p class="muted">{pageNow}.</p>
     </>
   );
 }

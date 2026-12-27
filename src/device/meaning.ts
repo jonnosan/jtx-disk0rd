@@ -1,6 +1,6 @@
 /** What a message means, for the MIDI log. */
-import type { Meaning } from "jtx-panel-kit/src/core/log.js";
-import type { Direction } from "jtx-panel-kit/src/core/port.js";
+import type { Meaning } from "jtx-panel-kit/core/log";
+import type { Direction } from "jtx-panel-kit/core/port";
 import { nameOf } from "./keys.js";
 import { called, decode, HEADER } from "./protocol.js";
 

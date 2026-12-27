@@ -2,7 +2,7 @@
  *  far simpler than the real one. It has the knob banks, four pages (F1 to F4), key and pad lights, and answers as the firmware does: refusals, "nothing changed",
  *  letting go of held keys after 3 s of silence. It makes no sound. `stock`: a unit with the maker's firmware, which answers nothing. */
 import patch from "../../firmware/patch.json" with { type: "json" };
-import { Simulator } from "jtx-panel-kit/src/core/simulator.js";
+import { Simulator } from "jtx-panel-kit/core/simulator";
 import type { Layout } from "../device/kbs.js";
 import { crc32, HEADER, HEIGHT, WIDTH } from "../device/protocol.js";
 import { letters } from "./font.js";

@@ -1,9 +1,10 @@
+import { saveFile as download } from "jtx-panel-kit/files/save";
 import { useState } from "preact/hooks";
 import { write, type Layout } from "../../device/kbs.js";
-import { download, EXAMPLES, fault, toPanel } from "../layout.js";
+import { EXAMPLES, fault } from "../layout.js";
 import type { Model } from "../model.js";
 
-export function Banks({ m, layout, change }: { m: Model; layout: Layout; change: (l: Layout) => void }) {
+export function Banks({ m, layout, change, toPanel }: { m: Model; layout: Layout; change: (l: Layout) => void; toPanel: () => void }) {
   const [said, say] = useState("");
   const edit = (fn: (l: Layout) => void) => { const l = structuredClone(layout); fn(l); l.favourites = l.favourites.filter(([b, k]) => l.banks[b]?.knobs[k]); change(l); say(""); };
   const bad = fault(layout);
@@ -43,16 +44,16 @@ export function Banks({ m, layout, change }: { m: Model; layout: Layout; change:
             {layout.banks.flatMap((b, x) => b.knobs.map((q, k) => <option key={`${x},${k}`} value={`${x},${k}`}>{x + 1}: {q.label}</option>))}
           </select></label>))}</div>
       <h2>Onto the KordBot</h2>
-      <div class="ways">
-        <div class="way"><h3>As a file on its card</h3>
+      <div class="three">
+        <div class="card"><h3>As a file on its card</h3>
           <p>Works with the maker's firmware too. Put the file in the card's <code>sequences</code> folder, then on the KordBot: F2, Load/Save Seq, Load Sequence. Your present sequence is replaced, so save it first. The KordBot remembers the banks on its card from then on.</p>
           <button class="main" id="kbs" disabled={!!bad} onClick={() => { download("KNOBS.kbs", write(layout)); say("Saved KNOBS.kbs to your downloads."); }}>Save the KordBot file</button></div>
-        <div class="way"><h3>On the demo unit</h3><button id="demo-banks" disabled={!!bad} onClick={() => { toPanel(); m.startDemo(layout.banks); }}>{m.mode === "unit" ? "Disconnect, and try them on the demo unit" : "Try them on the demo unit"}</button></div>
+        <div class="card"><h3>On the demo unit</h3><button id="demo-banks" disabled={!!bad} onClick={() => { m.startDemo(layout.banks); toPanel(); }}>{m.mode === "unit" ? "Disconnect, and try them on the demo unit" : "Try them on the demo unit"}</button></div>
       </div>
       <h2>Keep them</h2>
       <p class="muted">The table stays in this browser. A file can go anywhere.</p>
       <div class="row"><button disabled={!!bad} onClick={() => { download("knob-banks.json", JSON.stringify(layout, null, 1)); say("Saved knob-banks.json to your downloads."); }}>Save the table</button>
-        <label class="filepick">Open a table<input type="file" accept=".json" onChange={(e) => { const t = e.currentTarget; void open(t.files?.[0]).then(() => (t.value = "")); }} /></label></div>
+        <label class="btn">Open a table<input class="hide" type="file" accept=".json" onChange={(e) => { const t = e.currentTarget; void open(t.files?.[0]).then(() => (t.value = "")); }} /></label></div>
       <p role="status">{said}</p>
     </>
   );
