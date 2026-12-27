@@ -18,8 +18,12 @@ export function Firmware({ m, f, demo, connect }: { m: Model; f: Flasher; demo: 
   if (!f.demo && job.elsewhere) return <><h1>Firmware</h1><p id="wait">The steps come back when that tab has finished.</p></>;
   const tick = (id: string, text: string) => <label class="check"><input id={id} type="checkbox" checked={w.ticked(id)} disabled={f.busy} onChange={(e) => w.tick(id, e.currentTarget.checked)} /> {text}</label>;
   const way = (id: Way, title: string, text: string) => <label class="opt"><input type="radio" name="way" id={`way-${id}`} checked={f.way === id} disabled={f.busy} onChange={() => f.begin(id)} /> <b>{title}</b> <Untested of={id === "on" ? "install" : "back"} /><span>{text}</span></label>;
-  // no unit of either kind stays connected: what answers at the end must be the one that was written
-  const find = async () => { if (m.mode !== "none") await m.disconnect(); await f.find(); };
+  // a real one is let go of before it is looked for in update mode, and so that what answers at the end is the one that was written; a job on it isn't cut off
+  const find = async () => {
+    if (!f.demo && m.link.holds) return m.say(`Not now: ${m.link.holds}. Wait until that has ended, or stop it first.`);
+    if (!f.demo && m.mode !== "none") await m.disconnect();
+    await f.find();
+  };
   const step = {
     choose: () => <>
       {way("on", "Put disk0rd on", "Over the maker's firmware, or over an earlier disk0rd.")}

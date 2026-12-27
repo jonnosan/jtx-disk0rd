@@ -85,9 +85,12 @@ export class Flasher {
   /** To an earlier step. What was written is behind it: the unit that is there now is found, saved and written afresh. */
   go(id: string) {
     if (this.busy) return;
-    const back = this.walk.steps.findIndex((s) => s.id === id) < this.walk.steps.findIndex((s) => s.id === "send");
-    if (back && this.job.state.is === "done") { this.job.reset(); this.forget(); this.walk.untick("own"); }
+    const at = (x: string) => this.walk.steps.findIndex((s) => s.id === x);
     this.said = null;
+    if (at(id) < at("send") && this.job.state.is === "done") {
+      this.job.reset(); this.forget(); this.walk.untick("own");
+      if (at(id) > at("own")) id = "own"; // the card of the unit that is there now is asked about first
+    }
     this.walk.go(id);
     this.tell();
   }
@@ -157,9 +160,9 @@ export class Flasher {
     if (this.busy || !f || !unit || !this.kept || this.job.state.is === "done") return;
     const image = this.way === "on" ? f.ours : f.maker;
     this.said = null; this.phase = "check";
-    if (!this.demo) keep(WAY, this.way);
     if (this.demo && this.accident) { this.fake!.left = 120; this.accident = false; }
     await this.job.run(async ({ progress }): Promise<Outcome> => {
+      if (!this.demo) keep(WAY, this.way); // here it is this tab's: one that was refused must not change it
       let at = 0;
       try {
         await install(unit.chip, unit.sectors, image, await sha256(image), [f.maker.slice(0, APP), f.ours.slice(0, APP)], (s, d, of) => {
