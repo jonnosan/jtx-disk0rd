@@ -28,7 +28,7 @@ export function Firmware({ m, f, demo, connect }: { m: Model; f: Flasher; demo: 
     choose: () => <>
       {way("on", "Put disk0rd on", "Over the maker's firmware, or over an earlier disk0rd.")}
       {way("off", "Go back to the maker's firmware", "The same steps, with the maker's own file. Their own updater does it too, from the same update mode.")}
-      <p>disk0rd is a small addition to the KordBot's own firmware. It keeps what the KordBot does, but for one thing: the maker's update files (<code>.upf</code>) on the SD card no longer work, updates go over USB instead. It adds this page's live screen and keys, starting with SD cards that used to stop it, and sending and catching SysEx files.</p>
+      <p>disk0rd is a small addition to the KordBot's own firmware. It keeps what the KordBot does, but for one thing: the maker's update files (<code>.upf</code>) on the SD card no longer work, updates go over USB instead. So a card can't rescue a KordBot whose firmware broke off either: that takes the button underneath and USB. It adds this page's live screen and keys, starting with SD cards that used to stop it, and sending and catching SysEx files.</p>
       <p><b>It also puts about 50 faults of the maker's firmware right</b>, among them notes that hang, wrong chords in many Diatonic scales, and a tempo and MIDI clock that are a little off. So some music sounds different afterwards; the Help tab says what. <Out to="https://github.com/jonnosan/jtx-disk0rd/blob/main/firmware/README.md#disk0rd-v10-against-islas-build">The whole list</Out>.</p>
       <ul><li>For a KordBot with the maker's KordBot+ firmware of <b>5 October 2026</b>. Any other version: first put that one on with <Out to={UPDATER}>the maker's own updater</Out>.</li>
         <li>You need: Chrome or Edge on a computer, the USB cable, a pin or paper clip. About ten minutes.</li>
@@ -79,7 +79,7 @@ export function Firmware({ m, f, demo, connect }: { m: Model; f: Flasher; demo: 
       </Steps>
       <h2>Nothing happens?</h2>
       <table id="troubles"><thead><tr><th>What you see</th><th>Try</th></tr></thead><tbody>
-        <tr><td>The browser's list is empty</td><td>The button wasn't down when the plug went in: unplug it and do it again. A cable that carries data, not only power. Straight into the computer, not a hub. On Windows, the WinUSB driver</td></tr>
+        <tr><td>The browser's list is empty</td><td>The button wasn't down when the plug went in: unplug it and do it again. A cable that carries data, not only power. Another USB socket, better straight in the computer than on a hub. Nothing in its power socket, or it never goes off. Its MIDI leads out. On Windows, the WinUSB driver</td></tr>
         <tr><td>The KordBot stays dark after writing</td><td>Unplug it and plug it in without the button: it doesn't leave update mode by itself</td></tr>
         <tr><td>Still dark</td><td>The steps again from update mode, or the maker's updater: the update mode is always there</td></tr>
         <tr><td>Dark only with a card in, on the maker's firmware</td><td>Some cards stop the maker's start-up program. Take the card out. disk0rd cures that</td></tr>
