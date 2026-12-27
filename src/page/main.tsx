@@ -49,7 +49,9 @@ function App() {
   // a KordBot that answers runs: whatever broke off before has been put right
   useEffect(() => { if (m.linked && m.mode === "unit" && !flasher.demo) void flasher.job.runs(); }, [m.linked, m.mode]);
   const go = (t: string) => setTab(t), firmware = () => go("firmware");
-  const demo = (stock = false) => { if (m.startDemo(layout.banks, stock)) go("panel"); }, mine = () => void m.connect().then((ok) => ok && go("panel"));
+  // a real unit is being written to, from here or from another tab: nothing here may connect, or give advice that ends in its power being cut
+  const writing = flasher.job.elsewhere || (!flasher.demo && flasher.job.running), wait = () => (m.say("Not now: a KordBot is being written to. Wait until that has ended."), true);
+  const demo = (stock = false) => { if (m.startDemo(layout.banks, stock)) go("panel"); }, mine = () => void (writing ? wait() : m.connect().then((ok) => ok && go("panel")));
   const { link } = m, note = m.keys?.state().note, on = m.mode !== "none", f = flasher;
   const version = m.linked && m.firmware ? called(m.firmware.version) : "";
   const inUse = <button class="main" id="in-use" onClick={() => go("panel")}>In use now: show the panel</button>;
@@ -62,17 +64,17 @@ function App() {
   return (
     <Shell name="disk0rd" lamp={m.linked ? "on" : on ? "wait" : "off"} status={`${link.words}${version ? ` · ${version}` : ""}${m.mode === "demo" ? ", no sound" : ""}`} busy={link.elsewhere ? null : m.session?.status.busy ?? null}
       actions={on ? <><button id="release" disabled={!m.linked} onClick={() => m.keys?.releaseAll("Let go of every key.")}>Let go</button><button id="disconnect" onClick={() => void m.disconnect().then(() => go("start"))}>Disconnect</button></>
-        : <><button id="hdr-demo" onClick={() => demo()}>Demo unit</button><button id="hdr-mine" onClick={mine}>Connect…</button></>}
+        : <><button id="hdr-demo" onClick={() => demo()}>Demo unit</button><button id="hdr-mine" disabled={writing} onClick={mine}>Connect…</button></>}
       tabs={TABS} tab={tab} go={go}
       notices={<>
         {m.message && <Notice id="message">{m.message}</Notice>}
-        {!f.demo && f.job.elsewhere && <Notice alert id="other-tab"><b>Another tab of this page is writing to a KordBot.</b> Leave it plugged in, and go on in that tab.</Notice>}
+        {f.job.elsewhere && <Notice alert id="other-tab"><b>Another tab of this page is writing to a KordBot.</b> Leave it plugged in, and go on in that tab.</Notice>}
         {f.busy && tab !== "firmware" && !f.job.elsewhere && <Notice id="busy-flash">{f.doing}. Leave the KordBot plugged in and this tab open.</Notice>}
         {!f.demo && f.job.broke && tab !== "firmware" && <Notice alert id="hurt">Writing to a KordBot broke off on this computer, and hasn't been finished since: it won't start until it is. <button class="small" id="mend" onClick={() => { f.finish(); firmware(); }}>Finish it</button> <button class="small" id="mended" onClick={() => void f.job.runs()}>It starts normally</button></Notice>}
-        {on && tab !== "panel" && tab !== "start" && (link.elsewhere || link.silent) && <Notice id="trouble-away">{link.words}. <button class="small" onClick={() => go("panel")}>What to do</button></Notice>}
+        {on && !writing && tab !== "panel" && tab !== "start" && (link.elsewhere || link.silent) && <Notice id="trouble-away">{link.words}. <button class="small" onClick={() => go("panel")}>What to do</button></Notice>}
       </>}
       panel={tab === "start" ? null : tab === "panel" ? (on ? <>
-          <Trouble link={link} causes={causes} />
+          {writing && !m.linked ? <p id="wait-panel">A KordBot is being written to. This part comes back when that has ended.</p> : <Trouble link={link} causes={causes} />}
           <Live />
           <p class="caption" role="status">{note ? note.text : m.linked && !m.panels ? "This version of disk0rd has no screen for the page: put the new one on." : m.linked ? "Click a key, drag a knob. Shift+click holds SHIFT, ALT or X down." : "The panel wakes up when the unit answers."} <Untested of="panel" /></p>
         </> : null) : m.linked ? <Strip words={version} more={m.playing ? "playing" : m.mode === "demo" ? "demo unit" : "connected"} show={() => go("panel")}><Live /></Strip> : null}
@@ -80,7 +82,7 @@ function App() {
       {tab === "start" ? <Start name="disk0rd" lead="Your KordBot's screen and keys in the browser, and its knobs as named controllers for any synth." text="A small free addition to the KordBot's own firmware, which also puts about 50 of its faults right, and this page to go with it. Unofficial."
           cant={noMidi()}
           demo={{ id: "demo", title: "Demo unit", text: "No hardware needed. A model of a KordBot, with a simpler screen.", children: m.mode === "demo" ? inUse : <button class={on ? "" : "main"} id="demo" onClick={() => demo()}>{on ? "Start the demo unit instead" : "Start the demo unit"}</button> }}
-          cards={[{ id: "mine", title: "My KordBot has disk0rd", text: "On a USB cable, in Chrome or Edge.", children: m.mode === "unit" ? inUse : <button class="main" id="mine" disabled={!!noMidi()} onClick={mine}>{on ? "Connect it instead of the demo" : "Connect my KordBot"}</button> },
+          cards={[{ id: "mine", title: "My KordBot has disk0rd", text: "On a USB cable, in Chrome or Edge.", children: m.mode === "unit" ? inUse : <button class="main" id="mine" disabled={!!noMidi() || writing} onClick={mine}>{on ? "Connect it instead of the demo" : "Connect my KordBot"}</button> },
             { id: "stock", title: "My unit still has its original firmware", text: "What it is, how to put it on, and how to take it off again.", children: <button id="stock" onClick={firmware}>Show me</button> }]} />
         : tab === "panel" ? (on ? null : <><p>The panel wakes up when a unit is connected.</p><div class="row"><button class="main" id="panel-demo" onClick={() => demo()}>Start the demo unit</button><button onClick={mine}>Connect my KordBot</button></div></>)
         : tab === "banks" ? <Banks m={m} layout={layout} toPanel={() => go("panel")} change={(l) => { setLayout(l); if (!fault(l)) keep(l); }} />

@@ -15,7 +15,7 @@ export function Firmware({ m, f, demo, connect }: { m: Model; f: Flasher; demo: 
   useModel(m);
   const w = f.walk, at = w.at, job = f.job;
   // the notice above says why; nothing here may lead to a unit being unplugged meanwhile
-  if (!f.demo && job.elsewhere) return <><h1>Firmware</h1><p id="wait">The steps come back when that tab has finished.</p></>;
+  if (job.elsewhere) return <><h1>Firmware</h1><p id="wait">The steps come back when that tab has finished.</p></>;
   const tick = (id: string, text: string) => <label class="check"><input id={id} type="checkbox" checked={w.ticked(id)} disabled={f.busy} onChange={(e) => w.tick(id, e.currentTarget.checked)} /> {text}</label>;
   const way = (id: Way, title: string, text: string) => <label class="opt"><input type="radio" name="way" id={`way-${id}`} checked={f.way === id} disabled={f.busy} onChange={() => f.begin(id)} /> <b>{title}</b> <Untested of={id === "on" ? "install" : "back"} /><span>{text}</span></label>;
   // a real one is let go of before it is looked for in update mode, and so that what answers at the end is the one that was written; a job on it isn't cut off

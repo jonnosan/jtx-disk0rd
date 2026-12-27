@@ -57,5 +57,9 @@ for (const [w, h] of [[1280, 768], [390, 780]]) {
   for (const t of ["firmware", "log", "help"]) { await page.click(`#tab-${t}`); await page.waitForTimeout(200); const b = await bugs("#view"); check(b.length === 1 && /\*\*What happened:\*\*[^]*MIDI log[^]*Page: disk0rd page 2\.0\.0[^]*Firmware: disk0rd v1\.0, demo unit\nBrowser: Mozilla/.test(b[0]), `${w} ${t}: and in the text, with the versions filled in`); }
   await page.click("#disconnect"); await waits(() => document.querySelector("#status")?.textContent === "Not connected", "disconnected");
 }
+{ // another tab is writing to a real KordBot: this one doesn't connect, and gives no advice meanwhile
+  const c = await browser.newContext(), other = await c.newPage(), page = await c.newPage(); await other.goto(url); await other.evaluate(() => void navigator.locks.request("disk0rd:send", () => new Promise(() => {}))); await page.goto(url); await page.waitForSelector("#other-tab");
+  check(await page.locator("#hdr-mine").isDisabled() && await page.locator("#mine").isDisabled(), "while another tab writes, nothing here connects"); await page.click("#tab-firmware"); check((await page.locator("#wait").count()) === 1 && (await page.locator("#fw-demo").count()) === 0, "and the steps wait, those for practising too");
+  await other.close(); await page.waitForSelector("#fw-demo", { timeout: 5000 }); check((await page.locator("#other-tab").count()) === 0 && await page.locator("#hdr-mine").isEnabled(), "they come back when it has ended"); await c.close(); }
 check(!errors.length, `no errors in the console ${errors.slice(0, 5).join(" | ")}`);
 await browser.close(); await new Promise((r) => server.httpServer.close(r)); console.log(fails.length ? `${fails.length} FAILED` : "visit: ok"); process.exit(fails.length ? 1 : 0);
