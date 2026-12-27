@@ -30,6 +30,8 @@ Going back is the same, with the other button; ISLA's own updater does it too. T
 
 ## What has been tested, and how
 
+The page was rebuilt on 27 December 2026 (version 2). What was tried on our KordBot through it is in the page's Help, from [`src/page/claims.ts`](src/page/claims.ts). The firmware, tried with the page before it:
+
 | What | On our KordBot | On the demo unit, or simulated |
 |---|---|---|
 | The faults of the maker's firmware that disk0rd mends | [the list](firmware/README.md#disk0rd-v10-against-islas-build) says which | yes, in an emulator that runs the whole firmware: each fault shown on the maker's file and gone on ours, with the cases beside it that must not change |
@@ -49,7 +51,7 @@ Going back is the same, with the other button; ISLA's own updater does it too. T
 |---|---|
 | [`firmware/`](firmware/README.md) | **the source of the firmware**, its build script, and `patch.json`: our bytes and where they go in the maker's file |
 | `src/device/` | the messages, knob banks as a KordBot sequence file, chord banks as a KordBot bank file, the patching |
-| `src/install/` | the chip's update mode over WebUSB, and the order of writing |
+| `src/install/` | the order of writing; the update mode itself is in the kit |
 | `src/demo/` | the demo unit |
 | `src/page/` | the page, on [jtx-panel-kit](https://github.com/jonnosan/jtx-panel-kit) |
 | `vectors/` | messages and files recorded from the firmware in an emulator; the tests replay them |
