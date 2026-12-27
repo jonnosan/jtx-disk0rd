@@ -1,5 +1,5 @@
 /** The firmware steps: what is chosen, found and saved, and the job that writes. Views only draw it. Order and rules of writing are install/kordbot.ts. */
-import { keepFile, saveFile } from "jtx-panel-kit/files/save";
+import { keepFile } from "jtx-panel-kit/files/save";
 import { type DfuBrowser, openDfu, type Opened } from "jtx-panel-kit/install/dfu";
 import { SendJob } from "jtx-panel-kit/install/job";
 import type { Outcome } from "jtx-panel-kit/install/send";
@@ -61,6 +61,7 @@ export class Flasher {
   tell() { for (const e of [...this.ears]) e(); }
   private steps() {
     const w = new Walk("disk0rd", STEPS, {
+      until: "send",
       lacks: (s) => {
         if (s === "file" && !this.files) return ["choose the maker's file"];
         if (this.job.state.is === "done") return []; // what was found and saved before the writing is let go of after it
@@ -125,9 +126,10 @@ export class Flasher {
   async save(name: string) {
     const d = this.saved;
     if (!d || this.busy) return;
-    const how = await keepFile(name, d).catch(() => (saveFile(name, d), "given" as const));
+    const how = await keepFile(name, d);
     if (this.saved !== d) return; // another unit was found meanwhile
     if (how === "saved") { this.kept = true; this.asked = false; }
+    if (how === "failed") this.said = { text: "The browser couldn't write the backup there, and what lies there now isn't whole. Save it again, somewhere else.", bad: true };
     if (how === "given") { this.asked = true; this.said = { text: "The backup was sent to your downloads. Look there, then tick the box.", bad: false }; }
     this.tell();
   }

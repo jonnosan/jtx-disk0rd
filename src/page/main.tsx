@@ -64,7 +64,7 @@ function App() {
         : <><button id="hdr-demo" onClick={() => demo()}>Demo unit</button><button id="hdr-mine" onClick={mine}>Connect…</button></>}
       tabs={TABS} tab={tab} go={go}
       notices={<>
-        {m.message && <Notice alert id="message">{m.message}</Notice>}
+        {m.message && <Notice id="message">{m.message}</Notice>}
         {!f.demo && f.job.elsewhere && <Notice alert id="other-tab"><b>Another tab of this page is writing to a KordBot.</b> Leave it plugged in, and go on in that tab.</Notice>}
         {f.busy && tab !== "firmware" && !f.job.elsewhere && <Notice id="busy-flash">{f.doing}. Leave the KordBot plugged in and this tab open.</Notice>}
         {!f.demo && f.job.broke && tab !== "firmware" && <Notice alert id="hurt">Writing to a KordBot broke off on this computer, and hasn't been finished since: it won't start until it is. <button class="small" id="mend" onClick={() => { f.begin("on", false); firmware(); }}>Finish it</button> <button class="small" id="mended" onClick={() => void f.job.runs()}>It starts normally</button></Notice>}
