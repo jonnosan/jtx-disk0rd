@@ -29,6 +29,8 @@ export class Model {
     name: "disk0rd-unit", log: this.log, remember: "disk0rd-ports",
     session: (port) => new Session(port, { message: encode({ op: "ping" }), match: (m) => { const r = wants("ping")(m); if (r) this.firmware = r; return r; } }, 400),
     begin: (s) => this.begin(s), end: () => { this.endWork(); this.keys?.releaseAll(); },
+    // nothing can be waited for any more: a key still held would stay down on the unit, and a catch would go on
+    last: () => { this.endWork(); this.keys?.releaseAtOnce(); },
   });
   screen = new UnitScreen();
   lights: [number, number] = [0, 0];
@@ -73,7 +75,7 @@ export class Model {
     return code < 64 && Math.floor(this.lights[code >> 5]! / 2 ** (code & 31)) % 2 === 1;
   }
 
-  startDemo(banks: Layout["banks"], stock = false) { this.link.startDemo(new DemoUnit(banks, stock)); }
+  startDemo(banks: Layout["banks"], stock = false) { return this.link.startDemo(new DemoUnit(banks, stock)); }
   /** Only on the owner's click: the browser may ask for MIDI permission. */
   connect() { return this.link.connect(); }
 
@@ -217,7 +219,7 @@ export class Model {
   stop() { this.link.stop(); }
   disconnect() { return this.link.disconnect(); }
   /** The tab closes: nothing can be waited for. */
-  leaving() { if (this.linked) this.keys?.releaseAtOnce(); this.link.stop(); }
+  leaving() { this.link.stop(); }
   say(text: string) { this.link.say(text); }
 }
 export const useModel = (m: Model, t: Topic = "state") => useLive((again) => m.on(t, again), [m, t]);

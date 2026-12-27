@@ -1,4 +1,5 @@
 /** The firmware steps: what is chosen, found and saved, and the job that writes. Views only draw it. Order and rules of writing are install/kordbot.ts. */
+import { keep, kept } from "jtx-panel-kit/core/store";
 import { keepFile } from "jtx-panel-kit/files/save";
 import { type DfuBrowser, openDfu, type Opened } from "jtx-panel-kit/install/dfu";
 import { SendJob } from "jtx-panel-kit/install/job";
@@ -26,6 +27,8 @@ const pretend = (): Files => {
 /** The whole job as one bar of 1000: from here on the unit is changed. */
 const PARTS = { backup: [0, 0], check: [0, 100], erase: [100, 250], write: [250, 800], verify: [800, 980], loader: [980, 999] } as const satisfies Record<Step, readonly [number, number]>;
 const WORDS: Record<Step, string> = { backup: "Reading your KordBot, twice", check: "Checking its start-up part", erase: "Clearing the old firmware", write: "Writing", verify: "Reading it back", loader: "The start-up part, last" };
+/** which way a job that broke off was going, so that finishing it means that one */
+const WAY = "disk0rd:way";
 export const usbHere = () => typeof navigator !== "undefined" && "usb" in navigator;
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -77,6 +80,18 @@ export class Flasher {
   /** Another unit may be there now: the last one's backup says nothing about it. */
   private forget() { void this.unit?.close(); this.unit = null; this.found = null; this.kept = this.asked = false; this.saved = null; }
 
+  /** A job that broke off, here or before a reload: from the first step, the way it was going. */
+  finish() { this.begin(kept(WAY) === "off" ? "off" : "on", false); }
+  /** To an earlier step. What was written is behind it: the unit that is there now is found, saved and written afresh. */
+  go(id: string) {
+    if (this.busy) return;
+    const back = this.walk.steps.findIndex((s) => s.id === id) < this.walk.steps.findIndex((s) => s.id === "send");
+    if (back && this.job.state.is === "done") { this.job.reset(); this.forget(); this.walk.untick("own"); }
+    this.said = null;
+    this.walk.go(id);
+    this.tell();
+  }
+  next() { this.said = null; this.walk.next(); this.tell(); }
   /** From the first step, on a real or a pretend unit. */
   begin(way: Way = this.way, demo = this.demo) {
     if (this.busy) return;
@@ -128,18 +143,21 @@ export class Flasher {
     if (!d || this.busy) return;
     const how = await keepFile(name, d);
     if (this.saved !== d) return; // another unit was found meanwhile
-    if (how === "saved") { this.kept = true; this.asked = false; }
+    if (how === "saved") { this.kept = true; this.asked = false; this.said = null; }
+    // the place may have held the good one from before
+    if (how === "failed") this.kept = this.asked = false;
     if (how === "failed") this.said = { text: "The browser couldn't write the backup there, and what lies there now isn't whole. Save it again, somewhere else.", bad: true };
     if (how === "given") { this.asked = true; this.said = { text: "The backup was sent to your downloads. Look there, then tick the box.", bad: false }; }
     this.tell();
   }
-  have(on: boolean) { if (!this.busy && this.asked) { this.kept = on; this.tell(); } }
+  have(on: boolean) { if (!this.busy && this.asked) { this.kept = on; this.said = null; this.tell(); } }
 
   async send() {
     const f = this.files, unit = this.unit;
     if (this.busy || !f || !unit || !this.kept || this.job.state.is === "done") return;
     const image = this.way === "on" ? f.ours : f.maker;
     this.said = null; this.phase = "check";
+    if (!this.demo) keep(WAY, this.way);
     if (this.demo && this.accident) { this.fake!.left = 120; this.accident = false; }
     await this.job.run(async ({ progress }): Promise<Outcome> => {
       let at = 0;

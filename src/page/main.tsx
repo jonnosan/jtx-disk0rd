@@ -49,9 +49,10 @@ function App() {
   // a KordBot that answers runs: whatever broke off before has been put right
   useEffect(() => { if (m.linked && m.mode === "unit" && !flasher.demo) void flasher.job.runs(); }, [m.linked, m.mode]);
   const go = (t: string) => setTab(t), firmware = () => go("firmware");
-  const demo = (stock = false) => { m.startDemo(layout.banks, stock); go("panel"); }, mine = () => void m.connect().then((ok) => ok && go("panel"));
+  const demo = (stock = false) => { if (m.startDemo(layout.banks, stock)) go("panel"); }, mine = () => void m.connect().then((ok) => ok && go("panel"));
   const { link } = m, note = m.keys?.state().note, on = m.mode !== "none", f = flasher;
   const version = m.linked && m.firmware ? called(m.firmware.version) : "";
+  const inUse = <button class="main" id="in-use" onClick={() => go("panel")}>In use now: show the panel</button>;
   const causes = (
     <ul>
       <li><b>Still the maker's firmware?</b> It never answers this page. <button class="link" onClick={firmware}>Put disk0rd on</button>.</li>
@@ -67,7 +68,8 @@ function App() {
         {m.message && <Notice id="message">{m.message}</Notice>}
         {!f.demo && f.job.elsewhere && <Notice alert id="other-tab"><b>Another tab of this page is writing to a KordBot.</b> Leave it plugged in, and go on in that tab.</Notice>}
         {f.busy && tab !== "firmware" && !f.job.elsewhere && <Notice id="busy-flash">{f.doing}. Leave the KordBot plugged in and this tab open.</Notice>}
-        {!f.demo && f.job.broke && tab !== "firmware" && <Notice alert id="hurt">Writing to a KordBot broke off on this computer, and hasn't been finished since: it won't start until it is. <button class="small" id="mend" onClick={() => { f.begin("on", false); firmware(); }}>Finish it</button> <button class="small" id="mended" onClick={() => void f.job.runs()}>It starts normally</button></Notice>}
+        {!f.demo && f.job.broke && tab !== "firmware" && <Notice alert id="hurt">Writing to a KordBot broke off on this computer, and hasn't been finished since: it won't start until it is. <button class="small" id="mend" onClick={() => { f.finish(); firmware(); }}>Finish it</button> <button class="small" id="mended" onClick={() => void f.job.runs()}>It starts normally</button></Notice>}
+        {on && tab !== "panel" && tab !== "start" && (link.elsewhere || link.silent) && <Notice id="trouble-away">{link.words}. <button class="small" onClick={() => go("panel")}>What to do</button></Notice>}
       </>}
       panel={tab === "start" ? null : tab === "panel" ? (on ? <>
           <Trouble link={link} causes={causes} />
@@ -77,8 +79,8 @@ function App() {
       about={() => reportOf(m)} sources={SOURCES} small={<>{pageNow}. An independent project, not made or endorsed by ISLA Electronics.</>}>
       {tab === "start" ? <Start name="disk0rd" lead="Your KordBot's screen and keys in the browser, and its knobs as named controllers for any synth." text="A small free addition to the KordBot's own firmware, which also puts about 50 of its faults right, and this page to go with it. Unofficial."
           cant={noMidi()}
-          demo={{ id: "demo", title: "Demo unit", text: "No hardware needed. A model of a KordBot, with a simpler screen.", children: <button class="main" id="demo" onClick={() => demo()}>Start the demo unit</button> }}
-          cards={[{ id: "mine", title: "My KordBot has disk0rd", text: "On a USB cable, in Chrome or Edge.", children: <button class="main" id="mine" disabled={!!noMidi()} onClick={mine}>Connect my KordBot</button> },
+          demo={{ id: "demo", title: "Demo unit", text: "No hardware needed. A model of a KordBot, with a simpler screen.", children: m.mode === "demo" ? inUse : <button class={on ? "" : "main"} id="demo" onClick={() => demo()}>{on ? "Start the demo unit instead" : "Start the demo unit"}</button> }}
+          cards={[{ id: "mine", title: "My KordBot has disk0rd", text: "On a USB cable, in Chrome or Edge.", children: m.mode === "unit" ? inUse : <button class="main" id="mine" disabled={!!noMidi()} onClick={mine}>{on ? "Connect it instead of the demo" : "Connect my KordBot"}</button> },
             { id: "stock", title: "My unit still has its original firmware", text: "What it is, how to put it on, and how to take it off again.", children: <button id="stock" onClick={firmware}>Show me</button> }]} />
         : tab === "panel" ? (on ? null : <><p>The panel wakes up when a unit is connected.</p><div class="row"><button class="main" id="panel-demo" onClick={() => demo()}>Start the demo unit</button><button onClick={mine}>Connect my KordBot</button></div></>)
         : tab === "banks" ? <Banks m={m} layout={layout} toPanel={() => go("panel")} change={(l) => { setLayout(l); if (!fault(l)) keep(l); }} />

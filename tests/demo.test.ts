@@ -23,6 +23,18 @@ const same = () => {
   return m.fresh && now.every((c, i) => m.screen.palette[m.screen.pixels.data[i]!] === `#${rgb(c).map((v) => v.toString(16).padStart(2, "0")).join("")}`);
 };
 describe("the page on the demo unit", () => {
+  it("a key held when the page starts another unit, or stops, is let go on the one it was held on", async () => {
+    for (const end of ["again", "stop"] as const) {
+      m = new Model(); m.startDemo(LAYOUT.banks); await until(() => m.linked);
+      const u = m.unit!, heard: string[] = [], send = u.send.bind(u);
+      u.send = (x: Uint8Array) => { heard.push(Buffer.from(x).toString("hex")); send(x); };
+      m.keys!.down(60, { latch: true }); await until(() => heard.some((h) => h.endsWith("3c64f7")) && m.keys!.state().latched.has(60));
+      const down = heard.find((h) => h.endsWith("3c64f7"))!; expect(down, heard.slice(-6).join(" ")).toBeTruthy();
+      if (end === "again") m.startDemo(LAYOUT.banks); else m.stop();
+      expect(heard.at(-1), end).toBe(down.replace("3c64", "3c00")); // the same key, let go: at once, before anything else
+      m.stop();
+    }
+  });
   it("shows its screen and lights, and flips banks", async () => {
     m = new Model(); m.startDemo(LAYOUT.banks); await until(same);
     expect(m.firmware).toMatchObject({ version: patch.version, can: 23 }); expect([m.lit(57), m.lit(56), m.lit(66), m.lit(67)]).toEqual([true, false, true, false]);
