@@ -86,7 +86,7 @@ function App() {
         : tab === "banks" ? <Banks m={m} layout={layout} toPanel={() => go("panel")} change={(l) => { setLayout(l); if (!fault(l)) keep(l); }} />
         : tab === "chords" ? <Chords />
         : tab === "sysex" ? <Sysex m={m} />
-        : tab === "firmware" ? <Firmware m={m} f={flasher} demo={() => demo()} connect={mine} />
+        : tab === "firmware" ? <Firmware m={m} f={flasher} demo={() => void m.startDemo(layout.banks)} connect={() => void m.connect()} />
         : tab === "log" ? <LogView log={m.log} what="the screen and the lights" about={() => `${pageNow}; ${firmwareNow(m)}`} report={() => reportOf(m)} />
         : <Help m={m} firmware={firmware} />}
     </Shell>

@@ -62,7 +62,7 @@ export function Firmware({ m, f, demo, connect }: { m: Model; f: Flasher; demo: 
       ? <p id="fw-back">Unplug the KordBot and plug it in again, without the button. It starts with the maker's firmware alone, and this page can't see it any more. Your card stays as it is.</p>
       : <><p>Unplug the KordBot and plug it in again, without the button. As it starts, the KordBot itself shows "{called(patch.version)}" in red under the maker's date: that is the sign that it took. Later you find it in Setup, About too. Put the card back, start it once more, and connect this page to it. A KordBot without disk0rd never answers.</p>
           <div class="row"><button id="fw-connect" class="main" onClick={() => (f.demo ? demo() : connect())}>{f.demo ? "Start the demo unit with disk0rd on it" : "Connect my KordBot"}</button></div>
-          {m.mode === (f.demo ? "demo" : "unit") && m.linked && m.firmware && <p id="fw-answer" class="good" role="status">✓ Connected: {called(m.firmware.version)} is on it.</p>}</>,
+          {m.mode === (f.demo ? "demo" : "unit") && m.linked && m.firmware && <p id="fw-answer" class="good" role="status">✓ Connected: {called(m.firmware.version)} is on it. Its screen is on the Panel tab.</p>}</>,
   }[at] ?? (() => null);
   return (
     <>

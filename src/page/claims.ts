@@ -9,8 +9,8 @@ export const CLAIMS = {
   usb: { part: "SysEx files: sending and catching over USB", unit: true, how: "On our KordBot through this page from its public address, 27 Dec 2026: 3 messages, every byte both ways" },
   dumps: { part: "SysEx files: sending and catching over the MIDI sockets", unit: false, how: `${NEW} The page before it: messages up to 40,000 bytes, every byte, 26 Dec 2026` },
   banks: { part: "Knob banks and chord banks as files on the card", unit: true, how: "Loaded from the KordBot's menu, knobs and notes right, 26 Dec 2026; the files are the same" },
-  install: { part: "Putting disk0rd on", unit: false, how: `${NEW} The page before it, 26 Dec 2026: every byte checked after. The new one writes the same, on a simulated chip` },
-  back: { part: "Going back to the maker's firmware", unit: false, how: `${NEW} The page before it, 26 Dec 2026: the same as the maker's file, byte for byte` },
+  install: { part: "Putting disk0rd on", unit: true, how: "On our KordBot through this page from its public address, 27 Dec 2026: in 2 min 11 s, read back right, and it started with disk0rd v1.0" },
+  back: { part: "Going back to the maker's firmware", unit: true, how: "On our KordBot through this page from its public address, 27 Dec 2026: in 2 min 8 s; read out again afterwards, the memory was the maker's file byte for byte" },
   recover: { part: "Finishing a job that broke off", unit: false, how: "On a simulated chip, with the cable pulled at 100 moments" },
   firefox: { part: "Firefox", unit: false, how: "Not tried" },
 } as const satisfies Claims;
