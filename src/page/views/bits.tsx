@@ -7,7 +7,7 @@ import type { Model } from "../model.js";
 
 declare const __BUILD__: string;
 export const REPO = "jonnosan/jtx-disk0rd", GH = `https://github.com/${REPO}`;
-export const SOURCES = { firmware: `${GH}/tree/main/firmware`, page: GH, notes: "https://github.com/jonnosan/jtx-undocumented-midi-details/tree/main/kordbot" };
+export const SOURCES = { firmware: `${GH}/tree/main/firmware`, page: GH, notes: "https://wiki.jamtronix.com/kordbot/" };
 export const pageNow = `disk0rd page ${__BUILD__}`;
 export const firmwareNow = (m: Model) => (m.firmware ? `${called(m.firmware.version)}${m.mode === "demo" ? ", demo unit" : ""}` : "no answer from a unit");
 export const reportOf = (m: Model): Report => ({ repo: REPO, page: pageNow, firmware: firmwareNow(m) });
